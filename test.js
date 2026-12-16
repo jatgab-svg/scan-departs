@@ -14,12 +14,12 @@ if (debut === -1 || fin === -1 || fin < debut) {
   console.error("Marqueurs LOGIQUE-DEBUT / LOGIQUE-FIN introuvables dans index.html");
   process.exit(1);
 }
-const logique = html.slice(debut, fin);
-const L = vm.runInNewContext(
-  logique + "\n;({ PREFIXES_COLIS, isValidEan13, hasColisPrefix, classifyScan, localDayKey," +
-  " messageScan, attribuerNumero, corrigerCompteur, libererNumero, parseNumeroDepart, exportFileName, exportContent });",
-  {}
-);
+const NOMS = ["PREFIXES_COLIS", "TRANSPORTEURS", "JOURS_CONSERVATION", "MESSAGES_SCAN", "isValidEan13",
+  "classifierCode", "extraireBP", "localDayKey", "joursEntre", "etatVide", "trouverDepart", "prochainNumero",
+  "creerDepart", "purger", "estEnRetard", "trouverDoublon", "ajouterScan", "supprimerScan", "supprimerDepart",
+  "parseNumeroDepart", "numeroDisponible", "exportFileName", "exportContent", "contenuDepart", "cloturer",
+  "migrerV1"];
+const L = vm.runInNewContext(html.slice(debut, fin) + "\n;({ " + NOMS.join(", ") + " });", {});
 
 let total = 0;
 let echecs = 0;
@@ -38,104 +38,141 @@ function egal(obtenu, attendu) {
     throw new Error("attendu " + JSON.stringify(attendu) + ", obtenu " + JSON.stringify(obtenu));
   }
 }
+function sansInsecable(s) { return s.replace(/ /g, " "); }
+// Date locale : le(2026, 12, 16, 10) = 16/12/2026 à 10 h
+function le(a, m, j, h) { return new Date(a, m - 1, j, h === undefined ? 10 : h, 0, 0); }
 
 const CEGID = ["8900087071011", "8900087072018", "8900087073015", "8900087074012", "8900087075019"];
 const COLIS = ["8400523111016", "8400523071013", "8400522661017", "8400523121015"];
+const PUB = "8100123451016";
+const ARTICLE = "3858123456788";
 
 console.log("Validation EAN-13");
-CEGID.concat(COLIS).forEach(function (c) {
-  test(c + " est valide", function () { egal(L.isValidEan13(c), true); });
+CEGID.concat(COLIS, [PUB, ARTICLE]).forEach(function (c) {
+  test(c + " est un EAN-13 valide", function () { egal(L.isValidEan13(c), true); });
 });
 test("clé fausse (8900087071012) refusée", function () { egal(L.isValidEan13("8900087071012"), false); });
 test("clé fausse (8400523111017) refusée", function () { egal(L.isValidEan13("8400523111017"), false); });
 test("12 chiffres refusé", function () { egal(L.isValidEan13("890008707101"), false); });
 test("14 chiffres refusé", function () { egal(L.isValidEan13("89000870710110"), false); });
 test("lettres refusées", function () { egal(L.isValidEan13("89000870710AB"), false); });
-test("lettres seules refusées", function () { egal(L.isValidEan13("ABCDEFGHIJKLM"), false); });
 test("chaîne vide refusée", function () { egal(L.isValidEan13(""), false); });
-test("espaces autour refusés (le nettoyage est fait avant)", function () { egal(L.isValidEan13(" 8400523111016"), false); });
 
 console.log("Préfixes colis");
-test('PREFIXES_COLIS vaut ["8400"]', function () { egal(JSON.stringify(L.PREFIXES_COLIS), '["8400"]'); });
-COLIS.forEach(function (c) {
-  test('avec ["8400"] : ' + c + " accepté", function () { egal(L.classifyScan(c, [], ["8400"]), "ok"); });
+test('PREFIXES_COLIS vaut ["81","84"]', function () { egal(JSON.stringify(L.PREFIXES_COLIS), '["81","84"]'); });
+COLIS.concat([PUB]).forEach(function (c) {
+  test(c + " accepté", function () { egal(L.classifierCode(c, L.PREFIXES_COLIS), "ok"); });
 });
-test('avec ["8400"] : 8900087071011 refusé (préfixe)', function () {
-  egal(L.classifyScan("8900087071011", [], ["8400"]), "prefixe");
+[ARTICLE, "8900087071011"].forEach(function (c) {
+  test(c + " refusé « Étiquette article ou transporteur ? »", function () {
+    egal(L.classifierCode(c, L.PREFIXES_COLIS), "prefixe");
+    egal(sansInsecable(L.MESSAGES_SCAN.prefixe), "Étiquette article ou transporteur ?");
+  });
 });
-test("3858123456788 (format article) est un EAN-13 valide", function () {
-  egal(L.isValidEan13("3858123456788"), true);
+test("avec une liste vide : 3858123456788 accepté", function () { egal(L.classifierCode(ARTICLE, []), "ok"); });
+test("clé fausse -> « Code non reconnu — étiquette transporteur ? »", function () {
+  egal(L.classifierCode("8400523111017", L.PREFIXES_COLIS), "invalide");
+  egal(sansInsecable(L.MESSAGES_SCAN.invalide), "Code non reconnu — étiquette transporteur ?");
 });
-test('avec ["8400"] : article 3858123456788 refusé « Étiquette article ou transporteur ? »', function () {
-  egal(L.classifyScan("3858123456788", [], ["8400"]), "prefixe");
-  egal(L.messageScan("3858123456788", [], ["8400"]).replace(/\u00a0/g, " "), "Étiquette article ou transporteur ?");
+
+console.log("Numéro de BP");
+test("8400522661017 -> BP 40052266", function () { egal(L.extraireBP("8400522661017"), "40052266"); });
+test("8100123451016 -> BP 10012345", function () { egal(L.extraireBP(PUB), "10012345"); });
+test("BP des 3 autres codes réels", function () {
+  egal(L.extraireBP("8400523071013"), "40052307");
+  egal(L.extraireBP("8400523111016"), "40052311");
+  egal(L.extraireBP("8400523121015"), "40052312");
 });
-test("avec [] : article 3858123456788 accepté", function () {
-  egal(L.classifyScan("3858123456788", [], []), "ok");
-});
-test("message des codes invalides", function () {
-  egal(L.messageScan("8400523111017", [], ["8400"]).replace(/\u00a0/g, " "), "Code non reconnu — étiquette transporteur ?");
-});
-test("avec [] : 8900087071011 accepté", function () { egal(L.classifyScan("8900087071011", [], []), "ok"); });
-test("clé fausse -> invalide, avant le contrôle du préfixe", function () {
-  egal(L.classifyScan("8900087071012", [], ["8400"]), "invalide");
-});
-test("code déjà scanné -> doublon", function () {
-  egal(L.classifyScan("8400523111016", ["8400523071013", "8400523111016"], ["8400"]), "doublon");
+
+console.log("Transporteurs");
+test("ordre et codes : DPD, DSV, Dachser (DAC), La Poste (PTT), Eux-mêmes (EUX)", function () {
+  egal(L.TRANSPORTEURS.map(function (t) { return t.nom + ":" + t.code; }).join(","),
+    "DPD:DPD,DSV:DSV,Dachser:DAC,La Poste:PTT,Eux-mêmes:EUX");
 });
 
 console.log("Nom du fichier");
-test("16/12/2026 + départ 1 -> 1612202601.txt", function () {
-  egal(L.exportFileName(new Date(2026, 11, 16), 1), "1612202601.txt");
+test("16/12/2026 + DPD + 1 -> 161226DPD01.txt", function () {
+  egal(L.exportFileName(le(2026, 12, 16), "DPD", 1), "161226DPD01.txt");
 });
-test("05/01/2027 + départ 12 -> 0501202712.txt", function () {
-  egal(L.exportFileName(new Date(2027, 0, 5), 12), "0501202712.txt");
+test("05/01/2027 + PTT + 12 -> 050127PTT12.txt", function () {
+  egal(L.exportFileName(le(2027, 1, 5), "PTT", 12), "050127PTT12.txt");
 });
-test("clé de jour AAAA-MM-JJ acceptée", function () { egal(L.exportFileName("2026-12-16", 1), "1612202601.txt"); });
-test("date locale (23:59) -> clé du jour local", function () {
-  egal(L.localDayKey(new Date(2026, 11, 16, 23, 59, 59)), "2026-12-16");
+test("la date du fichier est celle de la création du départ", function () {
+  const e = L.etatVide();
+  const d = L.creerDepart(e, "DPD", le(2026, 12, 15, 23));
+  L.ajouterScan(e, d.id, COLIS[0], le(2026, 12, 15, 23));
+  egal(L.cloturer(e, d.id, 1, le(2026, 12, 16, 7)).nom, "151226DPD01.txt");
 });
 
 console.log("Numérotation des départs");
-test("premier départ du jour (compteur vierge) -> 01", function () {
-  egal(L.attribuerNumero({ jour: null, dernierNumero: 0 }, "2026-12-16").numero, 1);
+test("même jour : DSV 01, puis DPD 01, puis DPD 02", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DSV", le(2026, 12, 16, 8));
+  const b = L.creerDepart(e, "DPD", le(2026, 12, 16, 9));
+  const c = L.creerDepart(e, "DPD", le(2026, 12, 16, 10));
+  egal([a.transporteur + a.numero, b.transporteur + b.numero, c.transporteur + c.numero].join(","), "DSV1,DPD1,DPD2");
 });
-test("même jour : 01 puis 02 puis 03", function () {
-  let c = { jour: null, dernierNumero: 0 };
-  const nums = [];
-  for (let i = 0; i < 3; i++) {
-    const a = L.attribuerNumero(c, "2026-12-16");
-    nums.push(a.numero);
-    c = { jour: a.jour, dernierNumero: a.dernierNumero };
-  }
-  egal(nums.join(","), "1,2,3");
+test("le lendemain, chaque transporteur repart à 01", function () {
+  const e = L.etatVide();
+  L.creerDepart(e, "DSV", le(2026, 12, 16));
+  L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.creerDepart(e, "DPD", le(2026, 12, 16));
+  egal(L.creerDepart(e, "DPD", le(2026, 12, 17)).numero, 1);
+  egal(L.creerDepart(e, "DSV", le(2026, 12, 17)).numero, 1);
 });
-test("changement de jour -> le compteur repart à 01", function () {
-  const a = L.attribuerNumero({ jour: "2026-12-16", dernierNumero: 4 }, "2026-12-17");
-  egal(a.numero, 1);
-  egal(a.jour, "2026-12-17");
+test("un départ exporté compte pour la numérotation", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16, 8));
+  L.ajouterScan(e, a.id, COLIS[0], le(2026, 12, 16, 8));
+  L.cloturer(e, a.id, 1, le(2026, 12, 16, 9));
+  egal(L.creerDepart(e, "DPD", le(2026, 12, 16, 10)).numero, 2);
 });
-test("changement de jour -> nom 1712202601.txt", function () {
-  const a = L.attribuerNumero({ jour: "2026-12-16", dernierNumero: 4 }, "2026-12-17");
-  egal(L.exportFileName(a.jour, a.numero), "1712202601.txt");
+test("supprimer le dernier départ DPD du jour rend son numéro", function () {
+  const e = L.etatVide();
+  L.creerDepart(e, "DPD", le(2026, 12, 16));
+  const b = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  egal(L.supprimerDepart(e, b.id), true);
+  egal(L.creerDepart(e, "DPD", le(2026, 12, 16)).numero, 2);
 });
-test("numéro corrigé à 03 -> départ suivant 04", function () {
-  const c = L.corrigerCompteur({ jour: "2026-12-16", dernierNumero: 1 }, "2026-12-16", 3);
-  egal(L.attribuerNumero(c, "2026-12-16").numero, 4);
+test("supprimer un départ intermédiaire ne rend pas son numéro", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.supprimerDepart(e, a.id);
+  egal(L.creerDepart(e, "DPD", le(2026, 12, 16)).numero, 3);
 });
-test("correction d'une tournée de la veille -> n'affecte pas le compteur du jour", function () {
-  const c = L.corrigerCompteur({ jour: "2026-12-17", dernierNumero: 2 }, "2026-12-16", 7);
-  egal(c.dernierNumero, 2);
+test("un départ exporté ne peut pas être supprimé", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.ajouterScan(e, a.id, COLIS[0], le(2026, 12, 16));
+  L.cloturer(e, a.id, 1, le(2026, 12, 16));
+  egal(L.supprimerDepart(e, a.id), false);
+  egal(e.departs.length, 1);
 });
-test("tournée vide jamais exportée -> son numéro est rendu", function () {
-  const c = L.libererNumero({ jour: "2026-12-16", dernierNumero: 2 },
-    { numero: 2, date: "2026-12-16", scans: [], nomExporte: null });
-  egal(c.dernierNumero, 1);
+test("numéro corrigé à 05 à l'export -> départ DPD suivant 06", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.ajouterScan(e, a.id, COLIS[0], le(2026, 12, 16));
+  const r = L.cloturer(e, a.id, 5, le(2026, 12, 16));
+  egal(r.nom, "161226DPD05.txt");
+  egal(L.creerDepart(e, "DPD", le(2026, 12, 16)).numero, 6);
 });
-test("tournée exportée -> son numéro n'est pas rendu", function () {
-  const c = L.libererNumero({ jour: "2026-12-16", dernierNumero: 2 },
-    { numero: 2, date: "2026-12-16", scans: [{ code: COLIS[0] }], nomExporte: "1612202602.txt" });
-  egal(c.dernierNumero, 2);
+test("correction vers un numéro déjà pris refusée (« DPD 01 existe déjà »)", function () {
+  const e = L.etatVide();
+  L.creerDepart(e, "DPD", le(2026, 12, 16));
+  const b = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.ajouterScan(e, b.id, COLIS[0], le(2026, 12, 16));
+  egal(L.numeroDisponible(e.departs, b, 1), false);
+  const r = L.cloturer(e, b.id, 1, le(2026, 12, 16));
+  egal(r.ok, false);
+  egal(r.erreur, "DPD 01 existe déjà");
+  egal(b.export, null);
+});
+test("le même numéro est libre pour un autre transporteur", function () {
+  const e = L.etatVide();
+  L.creerDepart(e, "DPD", le(2026, 12, 16));
+  const b = L.creerDepart(e, "DSV", le(2026, 12, 16));
+  egal(L.numeroDisponible(e.departs, b, 1), true);
 });
 test("saisie du numéro : 1, 01, 99 acceptés ; 0, 100, a1, vide refusés", function () {
   egal(L.parseNumeroDepart("1"), 1);
@@ -147,29 +184,212 @@ test("saisie du numéro : 1, 01, 99 acceptés ; 0, 100, a1, vide refusés", func
   egal(L.parseNumeroDepart(""), null);
 });
 
-console.log("Contenu de l'export");
-test("contenu exact, ordre de scan, CRLF partout et CRLF final", function () {
-  egal(L.exportContent(CEGID),
-    "8900087071011\r\n8900087072018\r\n8900087073015\r\n8900087074012\r\n8900087075019\r\n");
+console.log("Doublons");
+function deuxDeparts(exporter) {
+  const e = L.etatVide();
+  const dpd = L.creerDepart(e, "DPD", le(2026, 12, 16, 8));
+  L.ajouterScan(e, dpd.id, COLIS[0], le(2026, 12, 16, 8));
+  if (exporter) L.cloturer(e, dpd.id, 1, le(2026, 12, 16, 9));
+  const dsv = L.creerDepart(e, "DSV", le(2026, 12, 16, 10));
+  return { e: e, dsv: dsv };
+}
+test("code présent dans DPD 01 ouvert -> refusé dans DSV 01 « Déjà scanné — DPD 01 »", function () {
+  const x = deuxDeparts(false);
+  const r = L.ajouterScan(x.e, x.dsv.id, COLIS[0], le(2026, 12, 16, 11));
+  egal(r.resultat, "doublon");
+  egal(r.message, "Déjà scanné — DPD 01");
+  egal(x.dsv.scans.length, 0);
 });
-test("aucun LF seul, aucun CR seul", function () {
-  const s = L.exportContent(COLIS);
+test("code présent dans DPD 01 exporté -> refusé dans DSV 01 « Déjà scanné — DPD 01 »", function () {
+  const x = deuxDeparts(true);
+  const r = L.ajouterScan(x.e, x.dsv.id, COLIS[0], le(2026, 12, 16, 11));
+  egal(r.resultat, "doublon");
+  egal(r.message, "Déjà scanné — DPD 01");
+});
+test("doublon dans le même départ -> « Déjà scanné — DPD 01 »", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.ajouterScan(e, a.id, COLIS[0], le(2026, 12, 16));
+  egal(L.ajouterScan(e, a.id, COLIS[0], le(2026, 12, 16)).message, "Déjà scanné — DPD 01");
+  egal(a.scans.length, 1);
+});
+test("code exporté la veille dans DPD 01 -> refusé aujourd'hui dans DSV 01 « Déjà exporté le 15/12 — DPD 01 »", function () {
+  const e = L.etatVide();
+  const dpd = L.creerDepart(e, "DPD", le(2026, 12, 15, 8));
+  L.ajouterScan(e, dpd.id, COLIS[0], le(2026, 12, 15, 8));
+  L.cloturer(e, dpd.id, 1, le(2026, 12, 15, 16));
+  const dsv = L.creerDepart(e, "DSV", le(2026, 12, 16, 8));
+  const r = L.ajouterScan(e, dsv.id, COLIS[0], le(2026, 12, 16, 9));
+  egal(r.resultat, "doublon");
+  egal(r.message, "Déjà exporté le 15/12 — DPD 01");
+});
+test("code dans un départ ouvert de la veille -> « Déjà scanné le 15/12 — DPD 01 »", function () {
+  const e = L.etatVide();
+  const dpd = L.creerDepart(e, "DPD", le(2026, 12, 15, 8));
+  L.ajouterScan(e, dpd.id, COLIS[0], le(2026, 12, 15, 8));
+  const dsv = L.creerDepart(e, "DSV", le(2026, 12, 16, 8));
+  egal(L.ajouterScan(e, dsv.id, COLIS[0], le(2026, 12, 16, 9)).message, "Déjà scanné le 15/12 — DPD 01");
+});
+test("code exporté il y a 8 jours (départ purgé) -> de nouveau accepté", function () {
+  const e = L.etatVide();
+  const dpd = L.creerDepart(e, "DPD", le(2026, 12, 8));
+  L.ajouterScan(e, dpd.id, COLIS[0], le(2026, 12, 8));
+  L.cloturer(e, dpd.id, 1, le(2026, 12, 8));
+  const dsv = L.creerDepart(e, "DSV", le(2026, 12, 16));
+  egal(L.ajouterScan(e, dsv.id, COLIS[0], le(2026, 12, 16)).resultat, "ok");
+});
+
+console.log("Clôture");
+test("un départ exporté refuse tout nouveau scan", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.ajouterScan(e, a.id, COLIS[0], le(2026, 12, 16));
+  L.cloturer(e, a.id, 1, le(2026, 12, 16));
+  const r = L.ajouterScan(e, a.id, COLIS[1], le(2026, 12, 16));
+  egal(r.resultat, "cloture");
+  egal(a.scans.length, 1);
+});
+test("un départ exporté refuse la suppression d'une ligne", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.ajouterScan(e, a.id, COLIS[0], le(2026, 12, 16));
+  L.cloturer(e, a.id, 1, le(2026, 12, 16));
+  egal(L.supprimerScan(e, a.id, 0), false);
+  egal(a.scans.length, 1);
+});
+test("un départ vide ne peut pas être exporté", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  egal(L.cloturer(e, a.id, 1, le(2026, 12, 16)).ok, false);
+  egal(a.export, null);
+});
+test("un départ ne peut pas être exporté deux fois", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  L.ajouterScan(e, a.id, COLIS[0], le(2026, 12, 16));
+  L.cloturer(e, a.id, 1, le(2026, 12, 16));
+  egal(L.cloturer(e, a.id, 1, le(2026, 12, 16)).ok, false);
+});
+
+console.log("Contenu de l'export");
+test("codes triés : un 81… scanné après des 84… sort en premier", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  COLIS.concat([PUB]).forEach(function (c) { L.ajouterScan(e, a.id, c, le(2026, 12, 16)); });
+  const r = L.cloturer(e, a.id, 1, le(2026, 12, 16));
+  egal(r.contenu, PUB + "\r\n8400522661017\r\n8400523071013\r\n8400523111016\r\n8400523121015\r\n");
+  egal(a.scans[a.scans.length - 1].code, PUB); // l'ordre de scan est conservé dans le départ
+});
+test("CRLF partout, CRLF final, aucun LF ni CR seul", function () {
+  const s = L.exportContent(COLIS.concat([PUB]));
+  egal(s.slice(-2), "\r\n");
   egal(/[^\r]\n/.test(s) || /^\n/.test(s), false);
   egal(/\r(?!\n)/.test(s), false);
 });
 test("aucune ligne vide : une ligne par code", function () {
-  const s = L.exportContent(COLIS);
+  const codes = COLIS.concat([PUB]);
+  const s = L.exportContent(codes);
   const lignes = s.split("\r\n");
-  egal(lignes.length, COLIS.length + 1); // le dernier morceau, après le CRLF final, est vide
+  egal(lignes.length, codes.length + 1); // le morceau après le CRLF final est vide
   egal(lignes[lignes.length - 1], "");
   egal(lignes.slice(0, -1).every(function (l) { return /^[0-9]{13}$/.test(l); }), true);
   egal(s.indexOf("\r\n\r\n"), -1);
 });
-test("un seul code -> code + CRLF", function () { egal(L.exportContent(["8400523111016"]), "8400523111016\r\n"); });
+test("un seul code -> code + CRLF", function () { egal(L.exportContent([PUB]), PUB + "\r\n"); });
 test("ASCII pur, sans BOM", function () {
   const s = L.exportContent(COLIS);
   egal(/^[\x00-\x7F]*$/.test(s), true);
   egal(s.charCodeAt(0) === 0xfeff, false);
+});
+test("retéléchargement : même nom, même contenu", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  [COLIS[2], PUB, COLIS[0]].forEach(function (c) { L.ajouterScan(e, a.id, c, le(2026, 12, 16)); });
+  const r = L.cloturer(e, a.id, 1, le(2026, 12, 16));
+  const copie = JSON.parse(JSON.stringify(e)); // comme après un rechargement de la page
+  const b = L.trouverDepart(copie, a.id);
+  egal(b.export.nom, r.nom);
+  egal(L.contenuDepart(b), r.contenu);
+});
+
+console.log("Conservation");
+function exporteLe(e, jourExport, code) {
+  const d = L.creerDepart(e, "DPD", jourExport);
+  L.ajouterScan(e, d.id, code || COLIS[0], jourExport);
+  if (!L.cloturer(e, d.id, d.numero, jourExport).ok) throw new Error("clôture impossible");
+  return d;
+}
+test("exporté il y a 8 jours -> purgé ; il y a 7 ou 6 jours -> conservé", function () {
+  const e = L.etatVide();
+  const a = exporteLe(e, le(2026, 12, 8), COLIS[0]);
+  const b = exporteLe(e, le(2026, 12, 9), COLIS[1]);
+  const c = exporteLe(e, le(2026, 12, 10), COLIS[2]);
+  egal(Boolean(b.export && c.export), true);
+  L.purger(e, "2026-12-16");
+  egal(L.trouverDepart(e, a.id), null);
+  egal(L.trouverDepart(e, b.id) !== null, true);
+  egal(L.trouverDepart(e, c.id) !== null, true);
+});
+test("un départ ouvert ancien n'est jamais purgé", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 11, 1));
+  L.purger(e, "2026-12-16");
+  egal(L.trouverDepart(e, a.id) !== null, true);
+});
+test("départ ouvert de la veille signalé ; du jour ou exporté, non", function () {
+  const e = L.etatVide();
+  const veille = L.creerDepart(e, "DPD", le(2026, 12, 15));
+  const jour = L.creerDepart(e, "DSV", le(2026, 12, 16));
+  const exp = exporteLe(e, le(2026, 12, 15));
+  egal(L.estEnRetard(veille, "2026-12-16"), true);
+  egal(L.estEnRetard(jour, "2026-12-16"), false);
+  egal(L.estEnRetard(exp, "2026-12-16"), false);
+});
+test("écart en jours à travers un changement d'heure et d'année", function () {
+  egal(L.joursEntre("2026-03-28", "2026-03-30"), 2);
+  egal(L.joursEntre("2026-12-30", "2027-01-02"), 3);
+});
+
+console.log("Migration v1 -> v2");
+const V1_OUVERTE = {
+  compteur: { jour: "2026-12-16", dernierNumero: 2 },
+  tournee: {
+    numero: 2, date: "2026-12-16", modifieDepuisExport: true, nomExporte: null,
+    scans: [{ code: COLIS[0], heure: "2026-12-16T08:00:00.000Z" }, { code: COLIS[1], heure: "2026-12-16T08:01:00.000Z" }],
+  },
+};
+test("tournée v1 non exportée -> départ DPD ouvert, même numéro, date et scans", function () {
+  const e = L.migrerV1(JSON.parse(JSON.stringify(V1_OUVERTE)), le(2026, 12, 16));
+  egal(e.version, 2);
+  egal(e.departs.length, 1);
+  const d = e.departs[0];
+  egal(d.transporteur, "DPD");
+  egal(d.numero, 2);
+  egal(d.date, "2026-12-16");
+  egal(d.export, null);
+  egal(d.scans.map(function (s) { return s.code; }).join(","), COLIS[0] + "," + COLIS[1]);
+  egal(d.scans[1].heure, "2026-12-16T08:01:00.000Z");
+});
+test("après migration : on peut y scanner, et le départ DPD suivant prend 03", function () {
+  const e = L.migrerV1(JSON.parse(JSON.stringify(V1_OUVERTE)), le(2026, 12, 16));
+  egal(L.ajouterScan(e, e.departs[0].id, COLIS[2], le(2026, 12, 16)).resultat, "ok");
+  egal(L.creerDepart(e, "DPD", le(2026, 12, 16)).numero, 3);
+});
+test("tournée v1 exportée (non modifiée depuis) -> ignorée", function () {
+  const v1 = JSON.parse(JSON.stringify(V1_OUVERTE));
+  v1.tournee.modifieDepuisExport = false;
+  v1.tournee.nomExporte = "1612202602.txt";
+  egal(L.migrerV1(v1, le(2026, 12, 16)).departs.length, 0);
+});
+test("tournée v1 vide -> ignorée", function () {
+  const v1 = { compteur: { jour: "2026-12-16", dernierNumero: 1 },
+    tournee: { numero: 1, date: "2026-12-16", scans: [], modifieDepuisExport: true } };
+  egal(L.migrerV1(v1, le(2026, 12, 16)).departs.length, 0);
+});
+test("état v1 absent ou illisible -> état v2 vide", function () {
+  egal(L.migrerV1(null, le(2026, 12, 16)).departs.length, 0);
+  egal(L.migrerV1("n'importe quoi", le(2026, 12, 16)).departs.length, 0);
+  egal(L.migrerV1({ tournee: { numero: "x", date: 3, scans: [{}], modifieDepuisExport: true } }, le(2026, 12, 16)).departs.length, 0);
 });
 
 console.log("Manifeste (application installable)");

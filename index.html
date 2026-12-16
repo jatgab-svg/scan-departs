@@ -19,11 +19,9 @@
     --bleu: #1e6fd9;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { height: 100%; margin: 0; }
   body {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
     background: var(--fond);
     color: var(--texte);
     font-family: Roboto, "Segoe UI", Arial, sans-serif;
@@ -33,27 +31,10 @@
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior: none;
   }
+  .ecran { display: flex; flex-direction: column; height: 100dvh; }
 
-  #depart {
-    padding: 10px 14px;
-    background: #263238;
-    font-size: 24px;
-    font-weight: 700;
-    text-align: center;
-    border-bottom: 2px solid #455a64;
-  }
-  #depart.attente { color: #cfd8dc; font-weight: 400; }
-
-  #compteur {
-    padding: 6px 14px 0;
-    text-align: center;
-    font-size: 64px;
-    font-weight: 800;
-    line-height: 1.1;
-  }
-  #compteur small { font-size: 36px; font-weight: 700; }
-
-  #message {
+  /* ---- Messages ---- */
+  .message {
     min-height: 74px;
     margin: 6px 12px;
     padding: 8px 12px;
@@ -65,17 +46,99 @@
     flex-direction: column;
     justify-content: center;
   }
-  #message .code { font-family: "Roboto Mono", Consolas, monospace; font-size: 18px; font-weight: 400; opacity: .9; }
-  #message.ok { background: #0f3d1e; color: #b9f6ca; border: 2px solid var(--vert); }
-  #message.doublon { background: #4a2a00; color: #ffe0b2; border: 2px solid var(--orange); }
-  #message.erreur { background: #4a0f0f; color: #ffcdd2; border: 2px solid var(--rouge); }
-  #message.info { background: #0d2a4d; color: #bbdefb; border: 2px solid var(--bleu); }
-  #message.alerte { background: #4a0f0f; color: #fff; border: 2px solid var(--rouge); }
+  .message:empty { display: none; }
+  .message .code { font-family: "Roboto Mono", Consolas, monospace; font-size: 18px; font-weight: 400; opacity: .9; }
+  .message.ok { background: #0f3d1e; color: #b9f6ca; border: 2px solid var(--vert); }
+  .message.doublon { background: #4a2a00; color: #ffe0b2; border: 2px solid var(--orange); }
+  .message.erreur { background: #4a0f0f; color: #ffcdd2; border: 2px solid var(--rouge); }
+  .message.info { background: #0d2a4d; color: #bbdefb; border: 2px solid var(--bleu); }
+  .message.alerte { background: #4a0f0f; color: #fff; border: 2px solid var(--rouge); }
 
+  /* ---- Accueil ---- */
+  .bandeau-accueil {
+    padding: 12px 14px;
+    background: #263238;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    border-bottom: 2px solid #455a64;
+  }
+  .defilant { flex: 1; overflow-y: auto; padding: 0 12px 12px; }
+  .defilant h2 { margin: 16px 0 8px; font-size: 20px; color: #cfd8dc; text-transform: uppercase; letter-spacing: .5px; }
+  .liste-cartes { list-style: none; margin: 0; padding: 0; }
+  .liste-cartes li.vide { padding: 14px 4px; color: var(--gris); }
+  .carte {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 10px;
+    background: #1e1e1e;
+    border: 2px solid #333;
+    border-left-width: 14px;
+    border-radius: 12px;
+  }
+  .carte.retard { border-top-color: var(--rouge); border-right-color: var(--rouge); border-bottom-color: var(--rouge); }
+  .carte button.ouvrir {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 10px 12px;
+    min-height: 88px;
+    text-align: left;
+    color: #fff;
+    background: none;
+    border: none;
+    font: inherit;
+  }
+  .carte .t { font-size: 32px; font-weight: 800; line-height: 1.1; }
+  .carte .detail { font-size: 19px; color: #e0e0e0; }
+  .carte .nb { font-size: 22px; font-weight: 700; }
+  .carte .retard-txt { font-size: 18px; font-weight: 700; color: #fff; background: var(--rouge); padding: 2px 8px; border-radius: 6px; }
+  .carte button.suppr {
+    width: 64px; margin: 10px 10px 10px 0;
+    font-size: 28px; font-weight: 700;
+    color: #ffcdd2; background: #3a1414;
+    border: 2px solid #7f2a2a; border-radius: 10px;
+  }
+  .ligne-export {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; min-height: 72px;
+    border-bottom: 1px solid #333;
+  }
+  .ligne-export .infos { flex: 1; display: flex; flex-direction: column; }
+  .ligne-export .nom { font-family: "Roboto Mono", Consolas, monospace; font-size: 20px; font-weight: 700; }
+  .ligne-export .sous { font-size: 16px; color: var(--gris); }
+  .ligne-export button {
+    min-height: 60px; padding: 0 12px;
+    font-size: 18px; font-weight: 700;
+    color: #fff; background: #37474f;
+    border: 2px solid #607d8b; border-radius: 10px;
+  }
+  details.precedents { margin-top: 14px; }
+  details.precedents summary {
+    padding: 14px 4px; font-size: 20px; font-weight: 700; color: #cfd8dc;
+    border-top: 1px solid #333; cursor: pointer;
+  }
+  .scan-cache {
+    position: fixed; top: 0; left: 0;
+    width: 1px; height: 1px; opacity: 0;
+    border: 0; padding: 0;
+  }
+
+  /* ---- Écran de scan ---- */
+  #bandeau-depart { padding: 8px 12px 10px; text-align: center; border-bottom: 3px solid #000; }
+  #bd-transporteur { font-size: 56px; font-weight: 900; line-height: 1.05; letter-spacing: 1px; }
+  #bd-detail { font-size: 22px; font-weight: 700; }
+  #bd-retard { margin-top: 6px; padding: 4px 8px; font-size: 18px; font-weight: 700; color: #fff; background: #000; border-radius: 6px; }
+  #bd-retard:empty { display: none; }
+  #compteur { padding: 4px 14px 0; text-align: center; font-size: 60px; font-weight: 800; line-height: 1.1; }
+  #compteur small { font-size: 34px; font-weight: 700; }
   #scan {
     display: block;
     width: calc(100% - 24px);
-    margin: 0 12px 8px;
+    margin: 4px 12px 8px;
     padding: 10px 12px;
     font-size: 22px;
     font-family: "Roboto Mono", Consolas, monospace;
@@ -89,7 +152,6 @@
   #scan::placeholder { color: #ff8a80; }
   #scan:focus { border-color: var(--vert); }
   #scan:focus::placeholder { color: #69f0ae; }
-
   #liste {
     flex: 1;
     overflow-y: auto;
@@ -98,18 +160,13 @@
     list-style: none;
     border-top: 1px solid #333;
   }
-  #liste li {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 64px;
-    border-bottom: 1px solid #333;
-  }
+  #liste li { display: flex; align-items: center; gap: 10px; min-height: 68px; border-bottom: 1px solid #333; }
   #liste li.vide { justify-content: center; color: var(--gris); }
-  #liste .rang { width: 44px; color: var(--gris); font-size: 16px; text-align: right; }
+  #liste .rang { width: 40px; color: var(--gris); font-size: 16px; text-align: right; }
   #liste .infos { flex: 1; display: flex; flex-direction: column; }
   #liste .code { font-family: "Roboto Mono", Consolas, monospace; font-size: 22px; letter-spacing: .5px; }
-  #liste .heure { color: var(--gris); font-size: 16px; }
+  #liste .sous { color: var(--gris); font-size: 16px; }
+  #liste .sous b { color: #e0e0e0; font-size: 18px; }
   #liste button.suppr {
     width: 64px; height: 56px;
     font-size: 28px; font-weight: 700;
@@ -133,22 +190,19 @@
     border: none;
     border-radius: 12px;
   }
+  #btn-nouveau { background: var(--vert); font-size: 26px; }
   #btn-export { background: var(--bleu); }
-  #btn-nouvelle { background: #5d4037; }
+  #btn-departs { background: #455a64; }
   footer button:disabled { background: #333; color: #777; }
   button:active:not(:disabled) { filter: brightness(1.3); }
 
-  #flash {
-    position: fixed; inset: 0;
-    pointer-events: none;
-    opacity: 0;
-    z-index: 10;
-  }
+  #flash { position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 10; }
   #flash.ok { background: var(--vert); animation: flash 450ms ease-out; }
   #flash.doublon { background: var(--orange); animation: flash 600ms ease-out; }
   #flash.erreur { background: var(--rouge); animation: flash 800ms ease-out; }
   @keyframes flash { from { opacity: .85; } to { opacity: 0; } }
 
+  /* ---- Dialogues ---- */
   dialog {
     width: calc(100% - 24px);
     max-width: 480px;
@@ -168,14 +222,16 @@
   }
   dialog .alerte:empty { display: none; }
   dialog .boutons { display: flex; gap: 10px; margin-top: 16px; }
-  dialog .boutons button {
+  dialog .boutons button, #choix-transporteurs button {
     flex: 1; min-height: 72px;
     font-size: 22px; font-weight: 800;
     color: #fff; border: none; border-radius: 12px;
   }
-  dialog .annuler { background: #546e7a; }
+  dialog .annuler { background: #2b2b2b; border: 2px solid #777 !important; }
   dialog .valider { background: var(--bleu); }
   dialog .danger { background: var(--rouge); }
+  #choix-transporteurs { display: flex; flex-direction: column; gap: 10px; }
+  #choix-transporteurs button { min-height: 76px; font-size: 30px; border: 3px solid rgba(255,255,255,.25); }
   #exp-nom {
     font-family: "Roboto Mono", Consolas, monospace;
     font-size: 26px; font-weight: 700;
@@ -195,18 +251,57 @@
 </head>
 <body>
 
-<header id="depart" class="attente">Départ</header>
-<div id="compteur"><span id="nb">0</span> <small>colis</small></div>
-<div id="message" role="status" aria-live="polite"></div>
-<input id="scan" type="text" inputmode="none" autocomplete="off" autocorrect="off"
-       autocapitalize="off" spellcheck="false" enterkeyhint="done"
-       placeholder="Prêt à scanner" aria-label="Code-barre" autofocus>
-<ul id="liste"></ul>
-<footer>
-  <button id="btn-export" type="button">Exporter</button>
-  <button id="btn-nouvelle" type="button">Nouvelle tournée</button>
-</footer>
+<!-- ===== Accueil ===== -->
+<div id="ecran-accueil" class="ecran">
+  <header id="bandeau-accueil" class="bandeau-accueil">Scan départs</header>
+  <div id="msg-accueil" class="message" role="status" aria-live="polite"></div>
+  <input id="scan-accueil" class="scan-cache" type="text" inputmode="none" autocomplete="off"
+         autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="-1" aria-hidden="true">
+  <main class="defilant">
+    <h2>Départs ouverts</h2>
+    <ul id="liste-ouverts" class="liste-cartes"></ul>
+    <h2>Exportés aujourd'hui</h2>
+    <ul id="liste-exportes" class="liste-cartes"></ul>
+    <details id="precedents" class="precedents">
+      <summary id="precedents-titre">Jours précédents</summary>
+      <ul id="liste-precedents" class="liste-cartes"></ul>
+    </details>
+  </main>
+  <footer>
+    <button id="btn-nouveau" type="button">+ Nouveau départ</button>
+  </footer>
+</div>
+
+<!-- ===== Scan d'un départ ===== -->
+<div id="ecran-scan" class="ecran" hidden>
+  <header id="bandeau-depart">
+    <div id="bd-transporteur"></div>
+    <div id="bd-detail"></div>
+    <div id="bd-retard"></div>
+  </header>
+  <div id="compteur"><span id="nb">0</span> <small>colis</small></div>
+  <div id="msg-scan" class="message" role="status" aria-live="polite"></div>
+  <input id="scan" type="text" inputmode="none" autocomplete="off" autocorrect="off"
+         autocapitalize="off" spellcheck="false" enterkeyhint="done"
+         placeholder="Prêt à scanner" aria-label="Code-barre">
+  <ul id="liste"></ul>
+  <footer>
+    <button id="btn-departs" type="button">◀ Départs</button>
+    <button id="btn-export" type="button">Exporter</button>
+  </footer>
+</div>
+
 <div id="flash"></div>
+
+<dialog id="dlg-transporteur">
+  <form method="dialog">
+    <h2>Nouveau départ</h2>
+    <div id="choix-transporteurs"></div>
+    <div class="boutons">
+      <button value="annuler" class="annuler" autofocus>Annuler</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="dlg-confirm">
   <form method="dialog">
@@ -230,6 +325,7 @@
       <input id="exp-numero" type="text" inputmode="numeric" maxlength="2" autocomplete="off">
     </div>
     <p id="exp-erreur"></p>
+    <p class="alerte">Après l'export, le départ est clôturé : on ne peut plus y scanner.</p>
     <div class="boutons">
       <button value="annuler" class="annuler" autofocus>Annuler</button>
       <button value="ok" id="exp-ok" class="valider">Télécharger</button>
@@ -242,9 +338,29 @@
 
 /* LOGIQUE-DEBUT — fonctions pures, sans DOM ni localStorage (testées par test.js) */
 
-// Préfixes des étiquettes colis. Un EAN-13 valide qui ne commence par aucun
-// de ces préfixes est refusé. Liste vide [] = tout EAN-13 valide est accepté.
-const PREFIXES_COLIS = ["8400"];
+// Préfixes des étiquettes colis : "8" + n° de BP (BP vêtements 4…, BP pub 1…).
+// Un EAN-13 valide qui ne commence par aucun de ces préfixes est refusé.
+// Liste vide [] = tout EAN-13 valide est accepté.
+const PREFIXES_COLIS = ["81", "84"];
+
+// Transporteurs, dans l'ordre d'affichage. code = codification Orli, utilisé dans le nom du fichier.
+const TRANSPORTEURS = [
+  { code: "DPD", nom: "DPD", fond: "#c62828", texte: "#ffffff" },
+  { code: "DSV", nom: "DSV", fond: "#1565c0", texte: "#ffffff" },
+  { code: "DAC", nom: "Dachser", fond: "#6a1b9a", texte: "#ffffff" },
+  { code: "PTT", nom: "La Poste", fond: "#fdd835", texte: "#000000" },
+  { code: "EUX", nom: "Eux-mêmes", fond: "#546e7a", texte: "#ffffff" },
+];
+
+// Les départs exportés depuis plus de JOURS_CONSERVATION jours sont purgés.
+const JOURS_CONSERVATION = 7;
+
+const MESSAGES_SCAN = {
+  ok: "✓ Colis ajouté",
+  invalide: "Code non reconnu — étiquette transporteur ?",
+  prefixe: "Étiquette article ou transporteur ?",
+  cloture: "Départ déjà exporté — créez un nouveau départ",
+};
 
 function isValidEan13(code) {
   if (typeof code !== "string" || !/^[0-9]{13}$/.test(code)) return false;
@@ -260,24 +376,16 @@ function hasColisPrefix(code, prefixes) {
   return prefixes.some(function (p) { return code.startsWith(p); });
 }
 
-// Résultat : "ok" | "invalide" | "prefixe" | "doublon"
-function classifyScan(code, codesDejaScannes, prefixes) {
+// Contrôle du code seul : "ok" | "invalide" | "prefixe"
+function classifierCode(code, prefixes) {
   if (!isValidEan13(code)) return "invalide";
   if (!hasColisPrefix(code, prefixes)) return "prefixe";
-  if (codesDejaScannes.indexOf(code) !== -1) return "doublon";
   return "ok";
 }
 
-// Message affiché pour chaque résultat de classifyScan.
-const MESSAGES_SCAN = {
-  ok: "✓ Colis ajouté",
-  doublon: "Déjà scanné",
-  invalide: "Code non reconnu — étiquette transporteur\u00a0?",
-  prefixe: "Étiquette article ou transporteur\u00a0?",
-};
-
-function messageScan(code, codesDejaScannes, prefixes) {
-  return MESSAGES_SCAN[classifyScan(code, codesDejaScannes, prefixes)];
+// N° de BP : caractères 2 à 9 du code ("8" + BP sur 8 chiffres + 3 chiffres + clé).
+function extraireBP(code) {
+  return code.slice(1, 9);
 }
 
 function pad2(n) {
@@ -290,37 +398,125 @@ function localDayKey(date) {
 }
 
 // "AAAA-MM-JJ" -> "JJ/MM/AAAA"
-function dayKeyToFr(jourKey) {
-  const p = jourKey.split("-");
+function dayKeyToFr(jour) {
+  const p = jour.split("-");
   return p[2] + "/" + p[1] + "/" + p[0];
 }
 
-// Attribue le numéro de départ au premier scan d'une tournée.
-// compteur = { jour: "AAAA-MM-JJ" | null, dernierNumero: n }
-// Renvoie { jour, dernierNumero, numero } ; repart à 1 si le jour a changé.
-function attribuerNumero(compteur, jourKey) {
-  const dernier = compteur && compteur.jour === jourKey ? compteur.dernierNumero : 0;
-  const numero = dernier + 1;
-  return { jour: jourKey, dernierNumero: numero, numero: numero };
+// "AAAA-MM-JJ" -> "JJ/MM"
+function dayKeyToJJMM(jour) {
+  const p = jour.split("-");
+  return p[2] + "/" + p[1];
 }
 
-// Numéro corrigé à l'export : il devient le dernier numéro du jour de la tournée,
-// pour que la tournée suivante prenne le numéro d'après.
-function corrigerCompteur(compteur, jourTournee, numero) {
-  if (compteur && compteur.jour === jourTournee) {
-    return { jour: compteur.jour, dernierNumero: numero };
-  }
-  return compteur;
+// Nombre de jours de jourA à jourB (clés "AAAA-MM-JJ").
+function joursEntre(jourA, jourB) {
+  const a = jourA.split("-").map(Number);
+  const b = jourB.split("-").map(Number);
+  return Math.round((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
 }
 
-// Nouvelle tournée alors que la tournée en cours est vide et n'a jamais été exportée :
-// son numéro n'a servi à rien, on le rend pour ne pas créer de trou (01, 03...).
-function libererNumero(compteur, tournee) {
-  if (tournee.scans.length === 0 && !tournee.nomExporte && tournee.numero !== null &&
-      compteur && compteur.jour === tournee.date && compteur.dernierNumero === tournee.numero) {
-    return { jour: compteur.jour, dernierNumero: tournee.numero - 1 };
-  }
-  return compteur;
+function transporteur(code) {
+  return TRANSPORTEURS.find(function (t) { return t.code === code; }) || null;
+}
+
+// "DPD 01"
+function libelleDepart(depart) {
+  const t = transporteur(depart.transporteur);
+  return (t ? t.nom : depart.transporteur) + " " + pad2(depart.numero);
+}
+
+function etatVide() {
+  return { version: 2, departs: [] };
+}
+
+function trouverDepart(etat, id) {
+  return etat.departs.find(function (d) { return d.id === id; }) || null;
+}
+
+// Numéro suivant du jour pour ce transporteur : 1 + plus grand numéro existant (ouvert ou exporté).
+function prochainNumero(departs, codeTransporteur, jour) {
+  let max = 0;
+  departs.forEach(function (d) {
+    if (d.transporteur === codeTransporteur && d.date === jour && d.numero > max) max = d.numero;
+  });
+  return max + 1;
+}
+
+function creerDepart(etat, codeTransporteur, maintenant) {
+  if (!transporteur(codeTransporteur)) throw new Error("Transporteur inconnu : " + codeTransporteur);
+  const jour = localDayKey(maintenant);
+  const depart = {
+    id: "d" + maintenant.getTime().toString(36) + "-" + etat.departs.length + Math.random().toString(36).slice(2, 6),
+    transporteur: codeTransporteur,
+    numero: prochainNumero(etat.departs, codeTransporteur, jour),
+    date: jour,
+    creeLe: maintenant.toISOString(),
+    scans: [],
+    export: null,
+  };
+  etat.departs.push(depart);
+  return depart;
+}
+
+// Un départ ouvert est toujours conservé ; un départ exporté l'est pendant JOURS_CONSERVATION jours.
+function estConserve(depart, jour) {
+  return !depart.export || joursEntre(depart.export.jour, jour) <= JOURS_CONSERVATION;
+}
+
+function purger(etat, jour) {
+  etat.departs = etat.departs.filter(function (d) { return estConserve(d, jour); });
+  return etat;
+}
+
+// Départ ouvert d'un jour précédent.
+function estEnRetard(depart, jour) {
+  return !depart.export && depart.date < jour;
+}
+
+// Départ conservé (ouvert de toute date, ou exporté depuis 7 jours au plus) contenant déjà ce code.
+function trouverDoublon(departs, code, jour) {
+  return departs.find(function (d) {
+    return estConserve(d, jour) && d.scans.some(function (s) { return s.code === code; });
+  }) || null;
+}
+
+function messageDoublon(depart, jour) {
+  const lib = libelleDepart(depart);
+  if (depart.date === jour) return "Déjà scanné — " + lib;
+  if (depart.export) return "Déjà exporté le " + dayKeyToJJMM(depart.export.jour) + " — " + lib;
+  return "Déjà scanné le " + dayKeyToJJMM(depart.date) + " — " + lib;
+}
+
+// Ajoute un scan au départ id. Renvoie { resultat, message, doublon }.
+// resultat : "ok" | "cloture" | "invalide" | "prefixe" | "doublon" | "introuvable"
+function ajouterScan(etat, id, code, maintenant, prefixes) {
+  const depart = trouverDepart(etat, id);
+  if (!depart) return { resultat: "introuvable", message: "Départ introuvable" };
+  if (depart.export) return { resultat: "cloture", message: MESSAGES_SCAN.cloture };
+  const c = classifierCode(code, prefixes === undefined ? PREFIXES_COLIS : prefixes);
+  if (c !== "ok") return { resultat: c, message: MESSAGES_SCAN[c] };
+  const jour = localDayKey(maintenant);
+  const doublon = trouverDoublon(etat.departs, code, jour);
+  if (doublon) return { resultat: "doublon", message: messageDoublon(doublon, jour), doublon: doublon };
+  depart.scans.push({ code: code, heure: maintenant.toISOString() });
+  return { resultat: "ok", message: MESSAGES_SCAN.ok };
+}
+
+function supprimerScan(etat, id, index) {
+  const depart = trouverDepart(etat, id);
+  if (!depart || depart.export || !depart.scans[index]) return false;
+  depart.scans.splice(index, 1);
+  return true;
+}
+
+// Seul un départ ouvert peut être supprimé. S'il portait le dernier numéro du jour
+// pour son transporteur, ce numéro redevient le suivant (prochainNumero est calculé).
+function supprimerDepart(etat, id) {
+  const depart = trouverDepart(etat, id);
+  if (!depart || depart.export) return false;
+  etat.departs = etat.departs.filter(function (d) { return d !== depart; });
+  return true;
 }
 
 // Saisie du numéro de départ : "3", "03" ... "99" -> entier ; sinon null.
@@ -331,16 +527,67 @@ function parseNumeroDepart(texte) {
   return n >= 1 && n <= 99 ? n : null;
 }
 
-// Nom du fichier : JJMMAAAANN.txt. jour = "AAAA-MM-JJ" ou objet Date (date locale).
-function exportFileName(jour, numero) {
-  const key = typeof jour === "string" ? jour : localDayKey(jour);
-  const p = key.split("-");
-  return p[2] + p[1] + p[0] + pad2(numero) + ".txt";
+// Le numéro n est-il libre pour ce transporteur à la date du départ ?
+function numeroDisponible(departs, depart, n) {
+  return !departs.some(function (d) {
+    return d.id !== depart.id && d.transporteur === depart.transporteur && d.date === depart.date && d.numero === n;
+  });
 }
 
-// Contenu du fichier : un code par ligne, CRLF après chaque ligne (y compris la dernière).
+// Nom du fichier : JJMMAA + code transporteur + NN + ".txt". jour = "AAAA-MM-JJ" ou Date (locale).
+function exportFileName(jour, codeTransporteur, numero) {
+  const key = typeof jour === "string" ? jour : localDayKey(jour);
+  const p = key.split("-");
+  return p[2] + p[1] + p[0].slice(2) + codeTransporteur + pad2(numero) + ".txt";
+}
+
+// Contenu : codes triés par ordre croissant (81… avant 84…), CRLF après chaque ligne, y compris la dernière.
 function exportContent(codes) {
-  return codes.map(function (c) { return c + "\r\n"; }).join("");
+  return codes.slice().sort().map(function (c) { return c + "\r\n"; }).join("");
+}
+
+function contenuDepart(depart) {
+  return exportContent(depart.scans.map(function (s) { return s.code; }));
+}
+
+// Clôture le départ avec le numéro (éventuellement corrigé). Renvoie { ok, nom, contenu } ou { ok:false, erreur }.
+function cloturer(etat, id, numero, maintenant) {
+  const depart = trouverDepart(etat, id);
+  if (!depart) return { ok: false, erreur: "Départ introuvable" };
+  if (depart.export) return { ok: false, erreur: "Départ déjà exporté" };
+  if (depart.scans.length === 0) return { ok: false, erreur: "Aucun colis à exporter" };
+  if (!Number.isInteger(numero) || numero < 1 || numero > 99) return { ok: false, erreur: "Numéro entre 01 et 99" };
+  if (!numeroDisponible(etat.departs, depart, numero)) {
+    return { ok: false, erreur: libelleDepart({ transporteur: depart.transporteur, numero: numero }) + " existe déjà" };
+  }
+  depart.numero = numero;
+  const nom = exportFileName(depart.date, depart.transporteur, numero);
+  depart.export = { nom: nom, le: maintenant.toISOString(), jour: localDayKey(maintenant) };
+  return { ok: true, nom: nom, contenu: contenuDepart(depart) };
+}
+
+// État v1 (une tournée) -> état v2. Une tournée v1 non exportée devient un départ DPD ouvert.
+function migrerV1(v1, maintenant) {
+  const etat = etatVide();
+  const t = v1 && typeof v1 === "object" ? v1.tournee : null;
+  if (!t || !Array.isArray(t.scans) || t.scans.length === 0 || t.modifieDepuisExport !== true) return etat;
+  if (!Number.isInteger(t.numero) || t.numero < 1 || typeof t.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
+    return etat;
+  }
+  const scans = t.scans
+    .filter(function (s) { return s && typeof s.code === "string"; })
+    .map(function (s) { return { code: s.code, heure: typeof s.heure === "string" ? s.heure : maintenant.toISOString() }; });
+  if (scans.length === 0) return etat;
+  etat.departs.push({
+    id: "v1-" + t.date + "-" + t.numero,
+    transporteur: "DPD",
+    numero: t.numero,
+    date: t.date,
+    creeLe: scans[0].heure,
+    scans: scans,
+    export: null,
+  });
+  return etat;
 }
 
 /* LOGIQUE-FIN */
@@ -348,140 +595,111 @@ function exportContent(codes) {
 
 /* ---------- Interface ---------- */
 
-const CLE_STOCKAGE = "scan-departs-v1";
+const CLE_V2 = "scan-departs-v2";
+const CLE_V1 = "scan-departs-v1";
 
+function $(id) { return document.getElementById(id); }
 const el = {
-  depart: document.getElementById("depart"),
-  nb: document.getElementById("nb"),
-  message: document.getElementById("message"),
-  scan: document.getElementById("scan"),
-  liste: document.getElementById("liste"),
-  btnExport: document.getElementById("btn-export"),
-  btnNouvelle: document.getElementById("btn-nouvelle"),
-  flash: document.getElementById("flash"),
-  dlgConfirm: document.getElementById("dlg-confirm"),
-  confTitre: document.getElementById("conf-titre"),
-  confTexte: document.getElementById("conf-texte"),
-  confAlerte: document.getElementById("conf-alerte"),
-  confOk: document.getElementById("conf-ok"),
-  dlgExport: document.getElementById("dlg-export"),
-  expResume: document.getElementById("exp-resume"),
-  expNom: document.getElementById("exp-nom"),
-  expNumero: document.getElementById("exp-numero"),
-  expErreur: document.getElementById("exp-erreur"),
-  expOk: document.getElementById("exp-ok"),
+  accueil: $("ecran-accueil"),
+  bandeauAccueil: $("bandeau-accueil"),
+  msgAccueil: $("msg-accueil"),
+  scanAccueil: $("scan-accueil"),
+  listeOuverts: $("liste-ouverts"),
+  listeExportes: $("liste-exportes"),
+  precedents: $("precedents"),
+  precedentsTitre: $("precedents-titre"),
+  listePrecedents: $("liste-precedents"),
+  btnNouveau: $("btn-nouveau"),
+  ecranScan: $("ecran-scan"),
+  bandeauDepart: $("bandeau-depart"),
+  bdTransporteur: $("bd-transporteur"),
+  bdDetail: $("bd-detail"),
+  bdRetard: $("bd-retard"),
+  nb: $("nb"),
+  msgScan: $("msg-scan"),
+  scan: $("scan"),
+  liste: $("liste"),
+  btnDeparts: $("btn-departs"),
+  btnExport: $("btn-export"),
+  flash: $("flash"),
+  dlgTransporteur: $("dlg-transporteur"),
+  choixTransporteurs: $("choix-transporteurs"),
+  dlgConfirm: $("dlg-confirm"),
+  confTitre: $("conf-titre"),
+  confTexte: $("conf-texte"),
+  confAlerte: $("conf-alerte"),
+  confOk: $("conf-ok"),
+  dlgExport: $("dlg-export"),
+  expResume: $("exp-resume"),
+  expNom: $("exp-nom"),
+  expNumero: $("exp-numero"),
+  expErreur: $("exp-erreur"),
+  expOk: $("exp-ok"),
 };
+const dialogues = [el.dlgTransporteur, el.dlgConfirm, el.dlgExport];
 
-function tourneeVide() {
-  return { numero: null, date: null, scans: [], modifieDepuisExport: false, nomExporte: null };
-}
+function aujourdhui() { return localDayKey(new Date()); }
 
-function etatInitial() {
-  return { compteur: { jour: null, dernierNumero: 0 }, tournee: tourneeVide() };
-}
+/* --- Stockage --- */
 
 function charger() {
-  try {
-    const brut = localStorage.getItem(CLE_STOCKAGE);
-    if (!brut) return etatInitial();
-    const e = JSON.parse(brut);
-    if (!e || !e.compteur || !e.tournee || !Array.isArray(e.tournee.scans)) return etatInitial();
-    return e;
-  } catch (err) {
-    return etatInitial();
+  let brut = null;
+  try { brut = localStorage.getItem(CLE_V2); } catch (err) { brut = null; }
+  if (brut) {
+    try {
+      const e = JSON.parse(brut);
+      if (e && Array.isArray(e.departs)) return e;
+    } catch (err) { /* état v2 illisible : on repart à vide, sans reprendre la v1 */ }
+    return etatVide();
   }
+  let v1 = null;
+  try { v1 = JSON.parse(localStorage.getItem(CLE_V1)); } catch (err) { v1 = null; }
+  return migrerV1(v1, new Date());
 }
 
-let etat = charger();
+let etat = purger(charger(), aujourdhui());
 let sauvegardeOk = true;
+let departCourant = null;
 
 function sauver() {
   try {
-    localStorage.setItem(CLE_STOCKAGE, JSON.stringify(etat));
+    localStorage.setItem(CLE_V2, JSON.stringify(etat));
     sauvegardeOk = true;
   } catch (err) {
     sauvegardeOk = false;
-    afficherMessage("alerte", "⚠ Sauvegarde impossible sur ce terminal", "Exportez la liste sans attendre.");
+    afficherMessage(departCourant ? el.msgScan : el.msgAccueil, "alerte",
+      "⚠ Sauvegarde impossible sur ce terminal", "Exportez sans attendre.");
   }
 }
 
-/* --- Affichage --- */
-
-function afficherEntete() {
-  const t = etat.tournee;
-  if (t.numero) {
-    el.depart.textContent = "Départ " + pad2(t.numero) + " — " + dayKeyToFr(t.date);
-    el.depart.className = "";
-  } else {
-    const aujourdhui = localDayKey(new Date());
-    el.depart.textContent = "Prochain départ : " + pad2(attribuerNumero(etat.compteur, aujourdhui).numero) +
-      " — " + dayKeyToFr(aujourdhui);
-    el.depart.className = "attente";
-  }
-}
+/* --- Outils d'affichage --- */
 
 function formatHeure(iso) {
   const d = new Date(iso);
   return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
 }
 
-function afficherListe() {
-  const scans = etat.tournee.scans;
-  const frag = document.createDocumentFragment();
-  if (scans.length === 0) {
-    const li = document.createElement("li");
-    li.className = "vide";
-    li.textContent = "Aucun colis scanné";
-    frag.appendChild(li);
-  }
-  for (let i = scans.length - 1; i >= 0; i--) {
-    const li = document.createElement("li");
-    const rang = document.createElement("span");
-    rang.className = "rang";
-    rang.textContent = i + 1;
-    const infos = document.createElement("span");
-    infos.className = "infos";
-    const code = document.createElement("span");
-    code.className = "code";
-    code.textContent = scans[i].code;
-    const heure = document.createElement("span");
-    heure.className = "heure";
-    heure.textContent = formatHeure(scans[i].heure);
-    infos.append(code, heure);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "suppr";
-    btn.dataset.index = i;
-    btn.setAttribute("aria-label", "Supprimer " + scans[i].code);
-    btn.textContent = "✕";
-    li.append(rang, infos, btn);
-    frag.appendChild(li);
-  }
-  el.liste.replaceChildren(frag);
-  el.liste.scrollTop = 0;
+function formatHeureCourte(iso) {
+  const d = new Date(iso);
+  return pad2(d.getHours()) + "h" + pad2(d.getMinutes());
 }
 
-function afficher() {
-  const t = etat.tournee;
-  afficherEntete();
-  el.nb.textContent = t.scans.length;
-  el.btnExport.disabled = t.scans.length === 0;
-  el.btnNouvelle.disabled = t.scans.length === 0 && t.numero === null;
-  afficherListe();
+function creer(tag, classe, texte) {
+  const n = document.createElement(tag);
+  if (classe) n.className = classe;
+  if (texte !== undefined) n.textContent = texte;
+  return n;
 }
 
-function afficherMessage(type, texte, detail) {
-  el.message.className = type;
-  el.message.replaceChildren();
-  const l1 = document.createElement("span");
-  l1.textContent = texte;
-  el.message.appendChild(l1);
-  if (detail) {
-    const l2 = document.createElement("span");
-    l2.className = "code";
-    l2.textContent = detail;
-    el.message.appendChild(l2);
-  }
+function afficherMessage(zone, type, texte, detail) {
+  zone.className = "message " + type;
+  zone.replaceChildren(creer("span", "", texte));
+  if (detail) zone.appendChild(creer("span", "code", detail));
+}
+
+function effacerMessage(zone) {
+  zone.className = "message";
+  zone.replaceChildren();
 }
 
 function signal(type, dureeVibration) {
@@ -493,147 +711,315 @@ function signal(type, dureeVibration) {
   }
 }
 
+function nbColis(n) { return n + " colis"; }
+
+/* --- Accueil --- */
+
+function afficherAccueil() {
+  const jour = aujourdhui();
+  el.bandeauAccueil.textContent = "Scan départs — " + dayKeyToFr(jour);
+
+  // Départs ouverts, le plus récent en haut
+  const ouverts = etat.departs.filter(function (d) { return !d.export; })
+    .sort(function (a, b) { return a.creeLe < b.creeLe ? 1 : -1; });
+  const f1 = document.createDocumentFragment();
+  if (ouverts.length === 0) f1.appendChild(creer("li", "vide", "Aucun départ ouvert"));
+  ouverts.forEach(function (d) {
+    const t = transporteur(d.transporteur);
+    const retard = estEnRetard(d, jour);
+    const li = creer("li", "carte" + (retard ? " retard" : ""));
+    li.style.borderLeftColor = t.fond;
+    const ouvrir = creer("button", "ouvrir");
+    ouvrir.type = "button";
+    ouvrir.dataset.id = d.id;
+    ouvrir.append(creer("span", "t", t.nom),
+      creer("span", "detail", "Départ " + pad2(d.numero) + " — " + dayKeyToFr(d.date)),
+      creer("span", "nb", nbColis(d.scans.length)));
+    if (retard) ouvrir.appendChild(creer("span", "retard-txt", "⚠ Départ du " + dayKeyToJJMM(d.date) + " non exporté"));
+    const suppr = creer("button", "suppr", "✕");
+    suppr.type = "button";
+    suppr.dataset.id = d.id;
+    suppr.setAttribute("aria-label", "Supprimer le départ " + libelleDepart(d));
+    li.append(ouvrir, suppr);
+    f1.appendChild(li);
+  });
+  el.listeOuverts.replaceChildren(f1);
+
+  // Exportés : aujourd'hui / jours précédents, le plus récent en haut
+  const exportes = etat.departs.filter(function (d) { return d.export; })
+    .sort(function (a, b) { return a.export.le < b.export.le ? 1 : -1; });
+  const duJour = exportes.filter(function (d) { return d.export.jour === jour; });
+  const anciens = exportes.filter(function (d) { return d.export.jour !== jour; });
+
+  const f2 = document.createDocumentFragment();
+  if (duJour.length === 0) f2.appendChild(creer("li", "vide", "Aucun export aujourd'hui"));
+  duJour.forEach(function (d) {
+    f2.appendChild(ligneExport(d, nbColis(d.scans.length) + " · exporté à " + formatHeureCourte(d.export.le)));
+  });
+  el.listeExportes.replaceChildren(f2);
+
+  const f3 = document.createDocumentFragment();
+  anciens.forEach(function (d) {
+    f3.appendChild(ligneExport(d, nbColis(d.scans.length) + " · exporté le " + dayKeyToJJMM(d.export.jour) +
+      " à " + formatHeureCourte(d.export.le)));
+  });
+  el.listePrecedents.replaceChildren(f3);
+  el.precedentsTitre.textContent = "Jours précédents (" + anciens.length + ")";
+  el.precedents.hidden = anciens.length === 0;
+}
+
+function ligneExport(d, sous) {
+  const li = creer("li", "ligne-export");
+  const infos = creer("span", "infos");
+  infos.append(creer("span", "nom", d.export.nom), creer("span", "sous", libelleDepart(d) + " · " + sous));
+  const btn = creer("button", "retelecharger", "Retélécharger");
+  btn.type = "button";
+  btn.dataset.id = d.id;
+  li.append(infos, btn);
+  return li;
+}
+
+/* --- Écran de scan --- */
+
+function afficherDepart() {
+  const d = trouverDepart(etat, departCourant);
+  if (!d) return;
+  const t = transporteur(d.transporteur);
+  el.bandeauDepart.style.background = t.fond;
+  el.bandeauDepart.style.color = t.texte;
+  el.bdTransporteur.textContent = t.nom;
+  el.bdDetail.textContent = "Départ " + pad2(d.numero) + " — " + dayKeyToFr(d.date);
+  el.bdRetard.textContent = estEnRetard(d, aujourdhui()) ? "⚠ Départ du " + dayKeyToJJMM(d.date) + " non exporté" : "";
+  el.nb.textContent = d.scans.length;
+  el.btnExport.disabled = d.scans.length === 0;
+
+  const frag = document.createDocumentFragment();
+  if (d.scans.length === 0) frag.appendChild(creer("li", "vide", "Aucun colis scanné"));
+  for (let i = d.scans.length - 1; i >= 0; i--) {
+    const s = d.scans[i];
+    const li = creer("li");
+    const infos = creer("span", "infos");
+    const sous = creer("span", "sous");
+    sous.append(creer("b", "", "BP " + extraireBP(s.code)), document.createTextNode(" · " + formatHeure(s.heure)));
+    infos.append(creer("span", "code", s.code), sous);
+    const btn = creer("button", "suppr", "✕");
+    btn.type = "button";
+    btn.dataset.index = i;
+    btn.setAttribute("aria-label", "Supprimer " + s.code);
+    li.append(creer("span", "rang", String(i + 1)), infos, btn);
+    frag.appendChild(li);
+  }
+  el.liste.replaceChildren(frag);
+  el.liste.scrollTop = 0;
+}
+
+/* --- Navigation (la touche Retour d'Android ramène à l'accueil) --- */
+
+function montrerAccueil() {
+  departCourant = null;
+  el.ecranScan.hidden = true;
+  el.accueil.hidden = false;
+  afficherAccueil();
+  reprendreFocus();
+}
+
+function montrerDepart(id) {
+  departCourant = id;
+  el.accueil.hidden = true;
+  el.ecranScan.hidden = false;
+  effacerMessage(el.msgScan);
+  afficherDepart();
+  reprendreFocus();
+}
+
+function ouvrirDepart(id) {
+  const d = trouverDepart(etat, id);
+  if (!d || d.export) return;
+  effacerMessage(el.msgAccueil);
+  history.pushState({ depart: id }, "");
+  montrerDepart(id);
+}
+
+function retourAccueil() {
+  if (history.state && history.state.depart) history.back(); // déclenche popstate
+  else montrerAccueil();
+}
+
+window.addEventListener("popstate", function (ev) {
+  const id = ev.state && ev.state.depart;
+  const d = id ? trouverDepart(etat, id) : null;
+  if (d && !d.export) montrerDepart(id);
+  else montrerAccueil();
+});
+
 /* --- Focus permanent sur le champ de scan --- */
 
 function dialogueOuvert() {
-  return el.dlgConfirm.open || el.dlgExport.open;
+  return dialogues.some(function (d) { return d.open; });
 }
 
 function reprendreFocus() {
   if (dialogueOuvert()) return;
-  if (document.activeElement !== el.scan) {
-    el.scan.focus({ preventScroll: true });
-  }
+  const cible = departCourant ? el.scan : el.scanAccueil;
+  if (document.activeElement !== cible) cible.focus({ preventScroll: true });
 }
 
-el.scan.addEventListener("blur", function () { setTimeout(reprendreFocus, 80); });
+[el.scan, el.scanAccueil].forEach(function (champ) {
+  champ.addEventListener("blur", function () { setTimeout(reprendreFocus, 80); });
+  champ.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter") return;
+    ev.preventDefault();
+    const code = champ.value.trim();
+    champ.value = "";
+    if (code === "") return;
+    if (champ === el.scan && departCourant) traiterScan(code);
+    else traiterScanAccueil(code);
+  });
+});
 document.addEventListener("click", function () { setTimeout(reprendreFocus, 0); });
 document.addEventListener("visibilitychange", function () {
-  if (document.visibilityState === "visible") {
-    afficherEntete();
-    reprendreFocus();
-  }
+  if (document.visibilityState === "visible") rafraichir();
 });
 window.addEventListener("focus", reprendreFocus);
 window.addEventListener("pageshow", reprendreFocus);
-// Le jour peut changer pendant que la page reste ouverte (« Prochain départ »).
-setInterval(afficherEntete, 60000);
+// Le jour peut changer pendant que la page reste ouverte.
+setInterval(rafraichir, 60000);
+
+function rafraichir() {
+  if (dialogueOuvert()) return;
+  const avant = etat.departs.length;
+  purger(etat, aujourdhui());
+  if (etat.departs.length !== avant) sauver();
+  if (departCourant) afficherDepart(); else afficherAccueil();
+  reprendreFocus();
+}
 
 /* --- Scan --- */
 
-el.scan.addEventListener("keydown", function (ev) {
-  if (ev.key !== "Enter") return;
-  ev.preventDefault();
-  const brut = el.scan.value;
-  el.scan.value = "";
-  traiterScan(brut);
-});
+function traiterScanAccueil(code) {
+  afficherMessage(el.msgAccueil, "erreur", "Ouvrez un départ avant de scanner", code);
+  signal("erreur", 500);
+}
 
-function traiterScan(brut) {
-  const code = brut.trim();
-  if (code === "") return;
-  const t = etat.tournee;
-  const resultat = classifyScan(code, t.scans.map(function (s) { return s.code; }), PREFIXES_COLIS);
-
-  if (resultat === "invalide") {
-    afficherMessage("erreur", MESSAGES_SCAN.invalide, code);
-    signal("erreur", 500);
-    return;
-  }
-  if (resultat === "prefixe") {
-    afficherMessage("erreur", MESSAGES_SCAN.prefixe, code);
-    signal("erreur", 500);
-    return;
-  }
-  if (resultat === "doublon") {
-    afficherMessage("doublon", MESSAGES_SCAN.doublon, code);
+function traiterScan(code) {
+  const r = ajouterScan(etat, departCourant, code, new Date());
+  if (r.resultat === "ok") {
+    sauver();
+    afficherDepart();
+    if (sauvegardeOk) afficherMessage(el.msgScan, "ok", r.message, code + " · BP " + extraireBP(code));
+    signal("ok", 0);
+  } else if (r.resultat === "doublon") {
+    afficherMessage(el.msgScan, "doublon", r.message, code);
     signal("doublon", 120);
-    return;
+  } else if (r.resultat === "introuvable") {
+    retourAccueil();
+  } else {
+    afficherMessage(el.msgScan, "erreur", r.message, code);
+    signal("erreur", 500);
   }
-
-  if (t.numero === null) {
-    const a = attribuerNumero(etat.compteur, localDayKey(new Date()));
-    etat.compteur = { jour: a.jour, dernierNumero: a.dernierNumero };
-    t.numero = a.numero;
-    t.date = a.jour;
-  }
-  t.scans.push({ code: code, heure: new Date().toISOString() });
-  t.modifieDepuisExport = true;
-  sauver();
-  afficher();
-  if (sauvegardeOk) afficherMessage("ok", MESSAGES_SCAN.ok, code);
-  signal("ok", 0);
 }
 
 /* --- Dialogues --- */
 
 // Le scanner envoie Entrée : dans un dialogue, Entrée ne doit jamais valider un bouton.
-[el.dlgConfirm, el.dlgExport].forEach(function (d) {
-  d.addEventListener("keydown", function (ev) {
-    if (ev.key === "Enter") ev.preventDefault();
-  });
+dialogues.forEach(function (d) {
+  d.addEventListener("keydown", function (ev) { if (ev.key === "Enter") ev.preventDefault(); });
   d.addEventListener("close", function () { setTimeout(reprendreFocus, 0); });
 });
 
-function confirmer(options) {
+function ouvrirDialogue(d) {
   return new Promise(function (resolve) {
-    const d = el.dlgConfirm;
-    el.confTitre.textContent = options.titre;
-    el.confTexte.textContent = options.texte;
-    el.confAlerte.textContent = options.alerte || "";
-    el.confOk.textContent = options.ok;
     d.returnValue = "";
-    d.addEventListener("close", function () { resolve(d.returnValue === "ok"); }, { once: true });
+    d.addEventListener("close", function () { resolve(d.returnValue); }, { once: true });
     d.showModal();
   });
 }
 
-function majNomExport() {
-  const n = parseNumeroDepart(el.expNumero.value);
-  el.expNom.textContent = n ? exportFileName(etat.tournee.date, n) : "——————————.txt";
-  el.expErreur.textContent = n ? "" : "Numéro entre 01 et 99";
-  return n;
+function confirmer(options) {
+  el.confTitre.textContent = options.titre;
+  el.confTexte.textContent = options.texte;
+  el.confAlerte.textContent = options.alerte || "";
+  el.confOk.textContent = options.ok;
+  return ouvrirDialogue(el.dlgConfirm).then(function (v) { return v === "ok"; });
 }
 
-el.expNumero.addEventListener("input", majNomExport);
-el.expOk.addEventListener("click", function (ev) {
-  if (majNomExport() === null) ev.preventDefault(); // garde le dialogue ouvert
+/* --- Nouveau départ --- */
+
+TRANSPORTEURS.forEach(function (t) {
+  const b = creer("button", "", t.nom);
+  b.value = t.code;
+  b.style.background = t.fond;
+  b.style.color = t.texte;
+  el.choixTransporteurs.appendChild(b);
 });
 
-function demanderNumero() {
-  return new Promise(function (resolve) {
-    const d = el.dlgExport;
-    const t = etat.tournee;
-    el.expResume.textContent = t.scans.length + " colis — tournée du " + dayKeyToFr(t.date);
-    el.expNumero.value = pad2(t.numero);
-    majNomExport();
-    d.returnValue = "";
-    d.addEventListener("close", function () {
-      resolve(d.returnValue === "ok" ? parseNumeroDepart(el.expNumero.value) : null);
-    }, { once: true });
-    d.showModal();
-  });
-}
+el.btnNouveau.addEventListener("click", async function () {
+  const code = await ouvrirDialogue(el.dlgTransporteur);
+  if (!transporteur(code)) return;
+  const d = creerDepart(etat, code, new Date());
+  sauver();
+  ouvrirDepart(d.id);
+});
 
-/* --- Suppression d'une ligne --- */
+/* --- Accueil : ouvrir, supprimer, retélécharger --- */
+
+el.listeOuverts.addEventListener("click", async function (ev) {
+  const suppr = ev.target.closest("button.suppr");
+  if (suppr) {
+    const d = trouverDepart(etat, suppr.dataset.id);
+    if (!d) return;
+    const n = d.scans.length;
+    const ok = await confirmer({
+      titre: "Supprimer le départ " + libelleDepart(d) + " ?",
+      texte: n === 0 ? "Ce départ ne contient aucun colis."
+        : (n === 1 ? "Le colis scanné sera retiré." : "Les " + n + " colis scannés seront retirés."),
+      alerte: n > 0 ? "⚠ " + nbColis(n) + " non exporté" + (n > 1 ? "s" : "") + "." : "",
+      ok: "Supprimer",
+    });
+    if (!ok) return;
+    supprimerDepart(etat, d.id);
+    sauver();
+    afficherAccueil();
+    if (sauvegardeOk) afficherMessage(el.msgAccueil, "info", "Départ " + libelleDepart(d) + " supprimé");
+    return;
+  }
+  const ouvrir = ev.target.closest("button.ouvrir");
+  if (ouvrir) ouvrirDepart(ouvrir.dataset.id);
+});
+
+function retelecharger(ev) {
+  const btn = ev.target.closest("button.retelecharger");
+  if (!btn) return;
+  const d = trouverDepart(etat, btn.dataset.id);
+  if (!d || !d.export) return;
+  telecharger(d.export.nom, contenuDepart(d));
+  afficherMessage(el.msgAccueil, "info", "Retéléchargé : " + d.export.nom, nbColis(d.scans.length));
+}
+el.listeExportes.addEventListener("click", retelecharger);
+el.listePrecedents.addEventListener("click", retelecharger);
+
+/* --- Écran de scan : retour, suppression d'une ligne --- */
+
+el.btnDeparts.addEventListener("click", retourAccueil);
 
 el.liste.addEventListener("click", async function (ev) {
   const btn = ev.target.closest("button.suppr");
   if (!btn) return;
+  const id = departCourant;
+  const d = trouverDepart(etat, id);
   const i = Number(btn.dataset.index);
-  const scan = etat.tournee.scans[i];
-  if (!scan) return;
+  const s = d && d.scans[i];
+  if (!s) return;
   const ok = await confirmer({
-    titre: "Supprimer ce colis\u00a0?",
-    texte: scan.code + " (scanné à " + formatHeure(scan.heure) + ")",
+    titre: "Supprimer ce colis ?",
+    texte: s.code + " — BP " + extraireBP(s.code) + " (scanné à " + formatHeure(s.heure) + ")",
     ok: "Supprimer",
   });
-  if (!ok || etat.tournee.scans[i] !== scan) return;
-  etat.tournee.scans.splice(i, 1);
-  etat.tournee.modifieDepuisExport = true;
+  if (!ok || d.scans[i] !== s) return;
+  supprimerScan(etat, id, i);
   sauver();
-  afficher();
-  if (sauvegardeOk) afficherMessage("info", "Colis supprimé", scan.code);
+  afficherDepart();
+  if (sauvegardeOk) afficherMessage(el.msgScan, "info", "Colis supprimé", s.code);
 });
 
 /* --- Export --- */
@@ -649,51 +1035,58 @@ function telecharger(nom, contenu) {
   setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
 }
 
-el.btnExport.addEventListener("click", async function () {
-  const t = etat.tournee;
-  if (t.scans.length === 0) return;
-  const numero = await demanderNumero();
-  if (numero === null) return;
-  if (numero !== t.numero) {
-    t.numero = numero;
-    etat.compteur = corrigerCompteur(etat.compteur, t.date, numero);
+// Vérifie le numéro saisi et met à jour le nom affiché. Renvoie le numéro, ou null s'il est refusé.
+function majNomExport() {
+  const d = trouverDepart(etat, departCourant);
+  const n = parseNumeroDepart(el.expNumero.value);
+  let erreur = "";
+  if (n === null) erreur = "Numéro entre 01 et 99";
+  else if (!numeroDisponible(etat.departs, d, n)) {
+    erreur = libelleDepart({ transporteur: d.transporteur, numero: n }) + " existe déjà";
   }
-  const nom = exportFileName(t.date, t.numero);
-  telecharger(nom, exportContent(t.scans.map(function (s) { return s.code; })));
-  t.modifieDepuisExport = false;
-  t.nomExporte = nom;
-  sauver();
-  afficher();
-  if (sauvegardeOk) afficherMessage("info", "Exporté : " + nom, t.scans.length + " colis");
+  el.expNom.textContent = n ? exportFileName(d.date, d.transporteur, n) : "—";
+  el.expErreur.textContent = erreur;
+  return erreur ? null : n;
+}
+
+el.expNumero.addEventListener("input", majNomExport);
+el.expOk.addEventListener("click", function (ev) {
+  if (majNomExport() === null) ev.preventDefault(); // garde le dialogue ouvert
 });
 
-/* --- Nouvelle tournée --- */
-
-el.btnNouvelle.addEventListener("click", async function () {
-  const t = etat.tournee;
-  const nb = t.scans.length;
-  const ok = await confirmer({
-    titre: "Nouvelle tournée",
-    texte: nb > 0
-      ? (nb === 1 ? "Vider le colis" : "Vider les " + nb + " colis") + " du départ " + pad2(t.numero) + "\u00a0?"
-      : "La liste est vide. Préparer le départ suivant\u00a0?",
-    alerte: nb > 0 && t.modifieDepuisExport
-      ? "⚠ Liste NON EXPORTÉE depuis le dernier scan ou la dernière suppression."
-      : "",
-    ok: "Vider la liste",
-  });
-  if (!ok) return;
-  etat.compteur = libererNumero(etat.compteur, etat.tournee);
-  etat.tournee = tourneeVide();
+el.btnExport.addEventListener("click", async function () {
+  const id = departCourant;
+  const d = trouverDepart(etat, id);
+  if (!d || d.export || d.scans.length === 0) return;
+  el.expResume.textContent = libelleDepart(d) + " — " + nbColis(d.scans.length) + " — départ du " + dayKeyToFr(d.date);
+  el.expNumero.value = pad2(d.numero);
+  majNomExport();
+  const choix = await ouvrirDialogue(el.dlgExport);
+  if (choix !== "ok") return;
+  const r = cloturer(etat, id, parseNumeroDepart(el.expNumero.value), new Date());
+  if (!r.ok) {
+    afficherMessage(el.msgScan, "erreur", r.erreur);
+    return;
+  }
+  telecharger(r.nom, r.contenu);
   sauver();
-  afficher();
-  if (sauvegardeOk) afficherMessage("info", "Nouvelle tournée prête", "Scannez le premier colis");
+  retourAccueil();
+  if (sauvegardeOk) afficherMessage(el.msgAccueil, "info", "Exporté : " + r.nom, nbColis(d.scans.length) + " — départ clôturé");
 });
 
 /* --- Démarrage --- */
 
-afficher();
-reprendreFocus();
+sauver(); // enregistre l'état v2 (migration v1 ou purge éventuelles)
+(function demarrer() {
+  const id = history.state && history.state.depart;
+  const d = id ? trouverDepart(etat, id) : null;
+  if (d && !d.export) {
+    montrerDepart(id); // rechargement de la page sur un départ
+  } else {
+    history.replaceState(null, "");
+    montrerAccueil();
+  }
+})();
 </script>
 </body>
 </html>
