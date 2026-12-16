@@ -17,7 +17,7 @@ if (debut === -1 || fin === -1 || fin < debut) {
 const NOMS = ["PREFIXES_COLIS", "TRANSPORTEURS", "JOURS_CONSERVATION", "MESSAGES_SCAN", "isValidEan13",
   "classifierCode", "extraireBP", "localDayKey", "joursEntre", "etatVide", "trouverDepart", "prochainNumero",
   "creerDepart", "purger", "estEnRetard", "trouverDoublon", "ajouterScan", "supprimerScan", "supprimerDepart",
-  "parseNumeroDepart", "numeroDisponible", "exportFileName", "exportContent", "contenuDepart", "cloturer",
+  "parseNumeroDepart", "numeroDisponible", "exportFileName", "exportContent", "contenuDepart", "fichierExport", "cloturer",
   "migrerV1"];
 const L = vm.runInNewContext(html.slice(debut, fin) + "\n;({ " + NOMS.join(", ") + " });", {});
 
@@ -312,6 +312,44 @@ test("retéléchargement : même nom, même contenu", function () {
   egal(L.contenuDepart(b), r.contenu);
 });
 
+console.log("Fichier envoyé / téléchargé (fonction unique fichierExport)");
+function departAExporter() {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DPD", le(2026, 12, 16));
+  [COLIS[2], PUB, COLIS[0]].forEach(function (c) { L.ajouterScan(e, a.id, c, le(2026, 12, 16)); });
+  return { e: e, a: a };
+}
+test("fichierExport : nom, contenu trié CRLF, type text/plain", function () {
+  const x = departAExporter();
+  const f = L.fichierExport(x.a, 1);
+  egal(f.nom, "161226DPD01.txt");
+  egal(f.contenu, PUB + "\r\n" + COLIS[2] + "\r\n" + COLIS[0] + "\r\n");
+  egal(f.type, "text/plain");
+  egal(JSON.stringify(Object.keys(f)), '["nom","contenu","type"]');
+});
+test("même fichier avant clôture (Envoyer / Télécharger) et après (Renvoyer / Retélécharger)", function () {
+  const x = departAExporter();
+  const avant = L.fichierExport(x.a, 3);           // fenêtre d'export, numéro corrigé à 03
+  const r = L.cloturer(x.e, x.a.id, 3, le(2026, 12, 16));
+  const apres = L.fichierExport(x.a, x.a.numero);   // départ exporté
+  const recharge = JSON.parse(JSON.stringify(x.e)); // après rechargement de la page
+  const apresRecharge = L.fichierExport(L.trouverDepart(recharge, x.a.id), 3);
+  [r.fichier, apres, apresRecharge].forEach(function (f) {
+    egal(f.nom, avant.nom);
+    egal(f.contenu, avant.contenu);
+    egal(f.type, avant.type);
+  });
+  egal(r.nom, avant.nom);
+  egal(r.contenu, avant.contenu);
+  egal(x.a.export.nom, "161226DPD03.txt");
+});
+test("le fichier ne dépend pas de l'ordre de scan", function () {
+  const e = L.etatVide();
+  const a = L.creerDepart(e, "DSV", le(2026, 12, 16));
+  [COLIS[0], PUB, COLIS[2]].forEach(function (c) { L.ajouterScan(e, a.id, c, le(2026, 12, 16)); });
+  egal(L.fichierExport(a, 1).contenu, L.fichierExport(departAExporter().a, 1).contenu);
+});
+
 console.log("Conservation");
 function exporteLe(e, jourExport, code) {
   const d = L.creerDepart(e, "DPD", jourExport);
@@ -390,6 +428,18 @@ test("état v1 absent ou illisible -> état v2 vide", function () {
   egal(L.migrerV1(null, le(2026, 12, 16)).departs.length, 0);
   egal(L.migrerV1("n'importe quoi", le(2026, 12, 16)).departs.length, 0);
   egal(L.migrerV1({ tournee: { numero: "x", date: 3, scans: [{}], modifieDepuisExport: true } }, le(2026, 12, 16)).departs.length, 0);
+});
+
+console.log("Page autonome");
+test("index.html ne charge aucun script, style ou fichier de test externe", function () {
+  egal(/<script[^>]+src=/i.test(html), false);
+  egal(/<link[^>]+rel="stylesheet"/i.test(html), false);
+  egal(/https?:\/\//i.test(html.replace(/http:\/\/www\.w3\.org\/2000\/svg/g, "")), false);
+  egal(/test-navigateur|package\.json|node_modules/.test(html), false);
+});
+test("le partage ne contient que files (pas de title ni de text)", function () {
+  egal(/navigator\.share\(\{ files: \[versFichier\(f\)\] \}\)/.test(html), true);
+  egal((html.match(/navigator\.share\(/g) || []).length, 1);
 });
 
 console.log("Manifeste (application installable)");

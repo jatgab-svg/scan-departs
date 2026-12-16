@@ -103,11 +103,14 @@
     border: 2px solid #7f2a2a; border-radius: 10px;
   }
   .ligne-export {
-    display: flex; align-items: center; gap: 10px;
-    padding: 8px 0; min-height: 72px;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 10px 0;
     border-bottom: 1px solid #333;
   }
-  .ligne-export .infos { flex: 1; display: flex; flex-direction: column; }
+  .ligne-export .infos { display: flex; flex-direction: column; }
+  .ligne-export .actions { display: flex; gap: 10px; }
+  .ligne-export .actions button { flex: 1; }
+  .ligne-export button.renvoyer { background: var(--bleu); border-color: #64a0ef; }
   .ligne-export .nom { font-family: "Roboto Mono", Consolas, monospace; font-size: 20px; font-weight: 700; }
   .ligne-export .sous { font-size: 16px; color: var(--gris); }
   .ligne-export button {
@@ -229,6 +232,9 @@
   }
   dialog .annuler { background: #2b2b2b; border: 2px solid #777 !important; }
   dialog .valider { background: var(--bleu); }
+  dialog .secondaire { background: #37474f; border: 2px solid #607d8b !important; }
+  dialog button:disabled { opacity: .5; }
+  #exp-envoyer { min-height: 84px; font-size: 26px; }
   dialog .danger { background: var(--rouge); }
   #choix-transporteurs { display: flex; flex-direction: column; gap: 10px; }
   #choix-transporteurs button { min-height: 76px; font-size: 30px; border: 3px solid rgba(255,255,255,.25); }
@@ -327,8 +333,11 @@
     <p id="exp-erreur"></p>
     <p class="alerte">Après l'export, le départ est clôturé : on ne peut plus y scanner.</p>
     <div class="boutons">
+      <button type="button" id="exp-envoyer" class="valider">Envoyer au PC</button>
+    </div>
+    <div class="boutons">
+      <button value="telecharger" id="exp-telecharger" class="secondaire">Télécharger</button>
       <button value="annuler" class="annuler" autofocus>Annuler</button>
-      <button value="ok" id="exp-ok" class="valider">Télécharger</button>
     </div>
   </form>
 </dialog>
@@ -550,7 +559,17 @@ function contenuDepart(depart) {
   return exportContent(depart.scans.map(function (s) { return s.code; }));
 }
 
-// Clôture le départ avec le numéro (éventuellement corrigé). Renvoie { ok, nom, contenu } ou { ok:false, erreur }.
+// Fichier d'export d'un départ, utilisé à l'identique par « Envoyer au PC », « Télécharger »,
+// « Renvoyer » et « Retélécharger ».
+function fichierExport(depart, numero) {
+  return {
+    nom: exportFileName(depart.date, depart.transporteur, numero),
+    contenu: contenuDepart(depart),
+    type: "text/plain",
+  };
+}
+
+// Clôture le départ avec le numéro (éventuellement corrigé). Renvoie { ok, nom, contenu, fichier } ou { ok:false, erreur }.
 function cloturer(etat, id, numero, maintenant) {
   const depart = trouverDepart(etat, id);
   if (!depart) return { ok: false, erreur: "Départ introuvable" };
@@ -561,9 +580,9 @@ function cloturer(etat, id, numero, maintenant) {
     return { ok: false, erreur: libelleDepart({ transporteur: depart.transporteur, numero: numero }) + " existe déjà" };
   }
   depart.numero = numero;
-  const nom = exportFileName(depart.date, depart.transporteur, numero);
-  depart.export = { nom: nom, le: maintenant.toISOString(), jour: localDayKey(maintenant) };
-  return { ok: true, nom: nom, contenu: contenuDepart(depart) };
+  const fichier = fichierExport(depart, numero);
+  depart.export = { nom: fichier.nom, le: maintenant.toISOString(), jour: localDayKey(maintenant) };
+  return { ok: true, nom: fichier.nom, contenu: fichier.contenu, fichier: fichier };
 }
 
 // État v1 (une tournée) -> état v2. Une tournée v1 non exportée devient un départ DPD ouvert.
@@ -634,7 +653,8 @@ const el = {
   expNom: $("exp-nom"),
   expNumero: $("exp-numero"),
   expErreur: $("exp-erreur"),
-  expOk: $("exp-ok"),
+  expEnvoyer: $("exp-envoyer"),
+  expTelecharger: $("exp-telecharger"),
 };
 const dialogues = [el.dlgTransporteur, el.dlgConfirm, el.dlgExport];
 
@@ -772,10 +792,18 @@ function ligneExport(d, sous) {
   const li = creer("li", "ligne-export");
   const infos = creer("span", "infos");
   infos.append(creer("span", "nom", d.export.nom), creer("span", "sous", libelleDepart(d) + " · " + sous));
+  const actions = creer("div", "actions");
+  if (PARTAGE_FICHIERS) {
+    const renvoi = creer("button", "renvoyer", "Renvoyer");
+    renvoi.type = "button";
+    renvoi.dataset.id = d.id;
+    actions.appendChild(renvoi);
+  }
   const btn = creer("button", "retelecharger", "Retélécharger");
   btn.type = "button";
   btn.dataset.id = d.id;
-  li.append(infos, btn);
+  actions.appendChild(btn);
+  li.append(infos, actions);
   return li;
 }
 
@@ -987,16 +1015,32 @@ el.listeOuverts.addEventListener("click", async function (ev) {
   if (ouvrir) ouvrirDepart(ouvrir.dataset.id);
 });
 
-function retelecharger(ev) {
-  const btn = ev.target.closest("button.retelecharger");
+async function actionExporte(ev) {
+  const btn = ev.target.closest("button.retelecharger, button.renvoyer");
   if (!btn) return;
   const d = trouverDepart(etat, btn.dataset.id);
   if (!d || !d.export) return;
-  telecharger(d.export.nom, contenuDepart(d));
-  afficherMessage(el.msgAccueil, "info", "Retéléchargé : " + d.export.nom, nbColis(d.scans.length));
+  const f = fichierExport(d, d.numero);
+  if (btn.classList.contains("retelecharger")) {
+    telecharger(f);
+    afficherMessage(el.msgAccueil, "info", "Retéléchargé : " + f.nom, nbColis(d.scans.length));
+    return;
+  }
+  btn.disabled = true;
+  try {
+    await partager(f);
+    afficherMessage(el.msgAccueil, "info", "Renvoyé : " + f.nom, nbColis(d.scans.length));
+  } catch (err) {
+    if (!(err && err.name === "AbortError")) {
+      afficherMessage(el.msgAccueil, "erreur", "Envoi impossible — utilisez Retélécharger", f.nom);
+    }
+  } finally {
+    btn.disabled = false;
+    reprendreFocus();
+  }
 }
-el.listeExportes.addEventListener("click", retelecharger);
-el.listePrecedents.addEventListener("click", retelecharger);
+el.listeExportes.addEventListener("click", actionExporte);
+el.listePrecedents.addEventListener("click", actionExporte);
 
 /* --- Écran de scan : retour, suppression d'une ligne --- */
 
@@ -1024,12 +1068,31 @@ el.liste.addEventListener("click", async function (ev) {
 
 /* --- Export --- */
 
-function telecharger(nom, contenu) {
-  const blob = new Blob([contenu], { type: "text/plain" });
-  const url = URL.createObjectURL(blob);
+// Le partage de fichiers texte est-il possible (Chrome Android) ? Sinon, seul « Télécharger » est proposé.
+const PARTAGE_FICHIERS = (function () {
+  try {
+    if (typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
+    return navigator.canShare({ files: [new File(["0\r\n"], "test.txt", { type: "text/plain" })] }) === true;
+  } catch (err) {
+    return false;
+  }
+})();
+
+// Même objet File pour le partage et le téléchargement.
+function versFichier(f) {
+  return new File([f.contenu], f.nom, { type: f.type });
+}
+
+// Partage : uniquement le fichier, sans title ni text (sinon Quick Share peut envoyer le texte).
+function partager(f) {
+  return navigator.share({ files: [versFichier(f)] });
+}
+
+function telecharger(f) {
+  const url = URL.createObjectURL(versFichier(f));
   const a = document.createElement("a");
   a.href = url;
-  a.download = nom;
+  a.download = f.nom;
   document.body.appendChild(a);
   a.click();
   setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
@@ -1050,8 +1113,32 @@ function majNomExport() {
 }
 
 el.expNumero.addEventListener("input", majNomExport);
-el.expOk.addEventListener("click", function (ev) {
+el.expTelecharger.addEventListener("click", function (ev) {
   if (majNomExport() === null) ev.preventDefault(); // garde le dialogue ouvert
+});
+
+if (!PARTAGE_FICHIERS) {
+  el.expEnvoyer.hidden = true;
+  el.expTelecharger.className = "valider"; // Télécharger devient le bouton principal
+}
+
+// « Envoyer au PC » ne ferme pas la fenêtre : le partage doit partir directement du toucher.
+el.expEnvoyer.addEventListener("click", async function () {
+  const n = majNomExport();
+  if (n === null) return;
+  const d = trouverDepart(etat, departCourant);
+  if (!d || d.export) return;
+  el.expEnvoyer.disabled = true;
+  try {
+    await partager(fichierExport(d, n));
+  } catch (err) {
+    // Menu fermé sans destination : on reste dans la fenêtre, le départ reste ouvert.
+    if (!(err && err.name === "AbortError")) el.expErreur.textContent = "Envoi impossible — utilisez Télécharger";
+    return;
+  } finally {
+    el.expEnvoyer.disabled = false;
+  }
+  el.dlgExport.close("envoye");
 });
 
 el.btnExport.addEventListener("click", async function () {
@@ -1062,16 +1149,19 @@ el.btnExport.addEventListener("click", async function () {
   el.expNumero.value = pad2(d.numero);
   majNomExport();
   const choix = await ouvrirDialogue(el.dlgExport);
-  if (choix !== "ok") return;
+  if (choix !== "envoye" && choix !== "telecharger") return;
   const r = cloturer(etat, id, parseNumeroDepart(el.expNumero.value), new Date());
   if (!r.ok) {
     afficherMessage(el.msgScan, "erreur", r.erreur);
     return;
   }
-  telecharger(r.nom, r.contenu);
+  if (choix === "telecharger") telecharger(r.fichier);
   sauver();
   retourAccueil();
-  if (sauvegardeOk) afficherMessage(el.msgAccueil, "info", "Exporté : " + r.nom, nbColis(d.scans.length) + " — départ clôturé");
+  if (sauvegardeOk) {
+    afficherMessage(el.msgAccueil, "info", (choix === "envoye" ? "Envoyé : " : "Exporté : ") + r.nom,
+      nbColis(d.scans.length) + " — départ clôturé");
+  }
 });
 
 /* --- Démarrage --- */

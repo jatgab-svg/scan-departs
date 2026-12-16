@@ -1,0 +1,12 @@
+{
+  "name": "scan-departs",
+  "private": true,
+  "description": "Scan des colis au départ (Zebra TC22) et export pour Cegid Orli",
+  "scripts": {
+    "test": "node test.js",
+    "test:navigateur": "node test-navigateur.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

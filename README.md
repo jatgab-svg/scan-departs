@@ -13,7 +13,7 @@ Toute l'application tient dans `index.html` : pas de dépendance, pas d'appel r�
 
 - **Départs ouverts** : un départ par carte (transporteur, numéro, date, nombre de colis). Toucher une carte pour y scanner. **✕** supprime le départ (après confirmation). Un départ ouvert d'un jour précédent est signalé en rouge (« Départ du 15/12 non exporté »).
 - **+ Nouveau départ** : choisir le transporteur (DPD, DSV, Dachser, La Poste, Eux-mêmes). Le départ reçoit le numéro suivant du jour pour ce transporteur (DPD 01, DPD 02, DSV 01…) ; la numérotation repart à 01 chaque jour.
-- **Exportés aujourd'hui** et **Jours précédents (N)** : fichiers déjà exportés, avec **Retélécharger** (même nom, même contenu).
+- **Exportés aujourd'hui** et **Jours précédents (N)** : fichiers déjà exportés, avec **Renvoyer** (menu de partage) et **Retélécharger**, toujours avec le même nom et le même contenu.
 - Un scan sur l'accueil est refusé : « Ouvrez un départ avant de scanner ».
 
 ### Écran de scan
@@ -26,7 +26,11 @@ Toute l'application tient dans `index.html` : pas de dépendance, pas d'appel r�
   - EAN-13 valide sans préfixe colis (articles 3858…, 89…) → « Étiquette article ou transporteur ? » (flash rouge, vibration longue).
 - Chaque ligne affiche le code, le n° de BP (caractères 2 à 9 du code) et l'heure ; **✕** supprime la ligne (après confirmation).
 - **◀ Départs** (ou la touche Retour) revient à l'accueil. On peut revenir dans un départ tant qu'il n'est pas exporté.
-- **Exporter** : télécharge le fichier dans *Téléchargements* et **clôture le départ** (plus aucun scan possible). Le numéro peut être corrigé avant le téléchargement, s'il n'est pas déjà pris. Pour des colis oubliés, créer un nouveau départ.
+- **Exporter** ouvre la fenêtre d'export. Le numéro peut y être corrigé, s'il n'est pas déjà pris.
+  - **Envoyer au PC** (bouton principal) ouvre le menu de partage Android avec le seul fichier (sans titre ni texte, sinon Quick Share peut envoyer le texte au lieu du fichier) ; choisir le PC du poste dans Quick Share. Le départ est clôturé dès qu'une destination est choisie. Si le menu est fermé sans choisir, rien ne change ; en cas d'erreur : « Envoi impossible — utilisez Télécharger ».
+  - **Télécharger** (secours) enregistre le fichier dans *Téléchargements* et clôture le départ.
+  - Un départ clôturé n'accepte plus aucun scan. Pour des colis oubliés, créer un nouveau départ.
+  - Si le navigateur ne sait pas partager de fichier, « Envoyer au PC » et « Renvoyer » sont masqués : seul « Télécharger » reste.
 
 ### Fichier exporté
 
@@ -60,4 +64,20 @@ Mettre ensuite à jour le test `PREFIXES_COLIS vaut ["81","84"]` dans `test.js`,
 node test.js
 ```
 
-Aucune dépendance (Node 16 ou plus). `test.js` extrait le bloc entre `/* LOGIQUE-DEBUT` et `/* LOGIQUE-FIN */` de `index.html` et le teste directement : validation EAN-13, préfixes, n° de BP, nom de fichier, numérotation par transporteur, doublons, clôture, contenu trié de l'export, conservation, migration v1 → v2. Il contrôle aussi le manifeste et les dimensions des icônes.
+Tests navigateur de l'envoi au PC (partage simulé dans Chromium) — installer Playwright et Chromium, puis lancer :
+
+```bash
+npm install
+```
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run test:navigateur
+```
+
+`package.json`, `test.js` et `test-navigateur.js` ne servent qu'aux tests : `index.html` ne charge aucun de ces fichiers.
+
+Aucune dépendance (Node 16 ou plus). `test.js` extrait le bloc entre `/* LOGIQUE-DEBUT` et `/* LOGIQUE-FIN */` de `index.html` et le teste directement : validation EAN-13, préfixes, n° de BP, nom de fichier, numérotation par transporteur, doublons, clôture, contenu trié de l'export, conservation, migration v1 → v2, fichier identique pour l'envoi et le téléchargement. Il contrôle aussi que `index.html` reste autonome, le manifeste et les dimensions des icônes.
