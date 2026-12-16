@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#111111">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Scan départs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23111'/%3E%3Cg fill='%23fff'%3E%3Crect x='10' y='14' width='4' height='36'/%3E%3Crect x='18' y='14' width='2' height='36'/%3E%3Crect x='24' y='14' width='6' height='36'/%3E%3Crect x='34' y='14' width='2' height='36'/%3E%3Crect x='40' y='14' width='4' height='36'/%3E%3Crect x='48' y='14' width='6' height='36'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root {
+    --fond: #111;
+    --texte: #fff;
+    --gris: #9e9e9e;
+    --vert: #1faa4b;
+    --orange: #ff8f00;
+    --rouge: #e53935;
+    --bleu: #1e6fd9;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    background: var(--fond);
+    color: var(--texte);
+    font-family: Roboto, "Segoe UI", Arial, sans-serif;
+    font-size: 20px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  #depart {
+    padding: 10px 14px;
+    background: #263238;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    border-bottom: 2px solid #455a64;
+  }
+  #depart.attente { color: #cfd8dc; font-weight: 400; }
+
+  #compteur {
+    padding: 6px 14px 0;
+    text-align: center;
+    font-size: 64px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  #compteur small { font-size: 36px; font-weight: 700; }
+
+  #message {
+    min-height: 74px;
+    margin: 6px 12px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  #message .code { font-family: "Roboto Mono", Consolas, monospace; font-size: 18px; font-weight: 400; opacity: .9; }
+  #message.ok { background: #0f3d1e; color: #b9f6ca; border: 2px solid var(--vert); }
+  #message.doublon { background: #4a2a00; color: #ffe0b2; border: 2px solid var(--orange); }
+  #message.erreur { background: #4a0f0f; color: #ffcdd2; border: 2px solid var(--rouge); }
+  #message.info { background: #0d2a4d; color: #bbdefb; border: 2px solid var(--bleu); }
+  #message.alerte { background: #4a0f0f; color: #fff; border: 2px solid var(--rouge); }
+
+  #scan {
+    display: block;
+    width: calc(100% - 24px);
+    margin: 0 12px 8px;
+    padding: 10px 12px;
+    font-size: 22px;
+    font-family: "Roboto Mono", Consolas, monospace;
+    color: var(--texte);
+    background: #000;
+    border: 3px solid var(--rouge);
+    border-radius: 10px;
+    outline: none;
+    caret-color: transparent;
+  }
+  #scan::placeholder { color: #ff8a80; }
+  #scan:focus { border-color: var(--vert); }
+  #scan:focus::placeholder { color: #69f0ae; }
+
+  #liste {
+    flex: 1;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0 12px;
+    list-style: none;
+    border-top: 1px solid #333;
+  }
+  #liste li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 64px;
+    border-bottom: 1px solid #333;
+  }
+  #liste li.vide { justify-content: center; color: var(--gris); }
+  #liste .rang { width: 44px; color: var(--gris); font-size: 16px; text-align: right; }
+  #liste .infos { flex: 1; display: flex; flex-direction: column; }
+  #liste .code { font-family: "Roboto Mono", Consolas, monospace; font-size: 22px; letter-spacing: .5px; }
+  #liste .heure { color: var(--gris); font-size: 16px; }
+  #liste button.suppr {
+    width: 64px; height: 56px;
+    font-size: 28px; font-weight: 700;
+    color: #ffcdd2; background: #3a1414;
+    border: 2px solid #7f2a2a; border-radius: 10px;
+  }
+
+  footer {
+    display: flex;
+    gap: 10px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: #1a1a1a;
+    border-top: 2px solid #333;
+  }
+  footer button {
+    flex: 1;
+    min-height: 76px;
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+  }
+  #btn-export { background: var(--bleu); }
+  #btn-nouvelle { background: #5d4037; }
+  footer button:disabled { background: #333; color: #777; }
+  button:active:not(:disabled) { filter: brightness(1.3); }
+
+  #flash {
+    position: fixed; inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 10;
+  }
+  #flash.ok { background: var(--vert); animation: flash 450ms ease-out; }
+  #flash.doublon { background: var(--orange); animation: flash 600ms ease-out; }
+  #flash.erreur { background: var(--rouge); animation: flash 800ms ease-out; }
+  @keyframes flash { from { opacity: .85; } to { opacity: 0; } }
+
+  dialog {
+    width: calc(100% - 24px);
+    max-width: 480px;
+    padding: 18px;
+    color: var(--texte);
+    background: #212121;
+    border: 2px solid #555;
+    border-radius: 14px;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, .75); }
+  dialog h2 { margin: 0 0 12px; font-size: 26px; }
+  dialog p { margin: 0 0 12px; font-size: 21px; }
+  dialog .alerte {
+    padding: 10px; border-radius: 8px;
+    background: #4a0f0f; border: 2px solid var(--rouge);
+    color: #fff; font-weight: 700;
+  }
+  dialog .alerte:empty { display: none; }
+  dialog .boutons { display: flex; gap: 10px; margin-top: 16px; }
+  dialog .boutons button {
+    flex: 1; min-height: 72px;
+    font-size: 22px; font-weight: 800;
+    color: #fff; border: none; border-radius: 12px;
+  }
+  dialog .annuler { background: #546e7a; }
+  dialog .valider { background: var(--bleu); }
+  dialog .danger { background: var(--rouge); }
+  #exp-nom {
+    font-family: "Roboto Mono", Consolas, monospace;
+    font-size: 26px; font-weight: 700;
+    text-align: center;
+    padding: 10px; background: #000; border-radius: 8px;
+  }
+  .ligne-numero { display: flex; align-items: center; gap: 12px; }
+  .ligne-numero label { flex: 1; font-size: 21px; }
+  #exp-numero {
+    width: 110px; padding: 8px;
+    font-size: 34px; font-weight: 800; text-align: center;
+    color: #fff; background: #000;
+    border: 3px solid var(--bleu); border-radius: 10px;
+  }
+  #exp-erreur { color: #ff8a80; font-weight: 700; min-height: 1.3em; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+
+<header id="depart" class="attente">Départ</header>
+<div id="compteur"><span id="nb">0</span> <small>colis</small></div>
+<div id="message" role="status" aria-live="polite"></div>
+<input id="scan" type="text" inputmode="none" autocomplete="off" autocorrect="off"
+       autocapitalize="off" spellcheck="false" enterkeyhint="done"
+       placeholder="Prêt à scanner" aria-label="Code-barre" autofocus>
+<ul id="liste"></ul>
+<footer>
+  <button id="btn-export" type="button">Exporter</button>
+  <button id="btn-nouvelle" type="button">Nouvelle tournée</button>
+</footer>
+<div id="flash"></div>
+
+<dialog id="dlg-confirm">
+  <form method="dialog">
+    <h2 id="conf-titre"></h2>
+    <p id="conf-texte"></p>
+    <p id="conf-alerte" class="alerte"></p>
+    <div class="boutons">
+      <button value="annuler" class="annuler" autofocus>Annuler</button>
+      <button value="ok" id="conf-ok" class="danger">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-export">
+  <form method="dialog">
+    <h2>Exporter</h2>
+    <p id="exp-resume"></p>
+    <p id="exp-nom"></p>
+    <div class="ligne-numero">
+      <label for="exp-numero">N° de départ (01 à 99)</label>
+      <input id="exp-numero" type="text" inputmode="numeric" maxlength="2" autocomplete="off">
+    </div>
+    <p id="exp-erreur"></p>
+    <div class="boutons">
+      <button value="annuler" class="annuler" autofocus>Annuler</button>
+      <button value="ok" id="exp-ok" class="valider">Télécharger</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+
+/* LOGIQUE-DEBUT — fonctions pures, sans DOM ni localStorage (testées par test.js) */
+
+// Préfixes des étiquettes colis. Un EAN-13 valide qui ne commence par aucun
+// de ces préfixes est refusé. Liste vide [] = tout EAN-13 valide est accepté.
+const PREFIXES_COLIS = ["8400"];
+
+function isValidEan13(code) {
+  if (typeof code !== "string" || !/^[0-9]{13}$/.test(code)) return false;
+  let somme = 0;
+  for (let i = 0; i < 12; i++) {
+    somme += Number(code[i]) * (i % 2 === 0 ? 1 : 3);
+  }
+  return (10 - (somme % 10)) % 10 === Number(code[12]);
+}
+
+function hasColisPrefix(code, prefixes) {
+  if (!prefixes || prefixes.length === 0) return true;
+  return prefixes.some(function (p) { return code.startsWith(p); });
+}
+
+// Résultat : "ok" | "invalide" | "prefixe" | "doublon"
+function classifyScan(code, codesDejaScannes, prefixes) {
+  if (!isValidEan13(code)) return "invalide";
+  if (!hasColisPrefix(code, prefixes)) return "prefixe";
+  if (codesDejaScannes.indexOf(code) !== -1) return "doublon";
+  return "ok";
+}
+
+// Message affiché pour chaque résultat de classifyScan.
+const MESSAGES_SCAN = {
+  ok: "✓ Colis ajouté",
+  doublon: "Déjà scanné",
+  invalide: "Code non reconnu — étiquette transporteur\u00a0?",
+  prefixe: "Étiquette article ou transporteur\u00a0?",
+};
+
+function messageScan(code, codesDejaScannes, prefixes) {
+  return MESSAGES_SCAN[classifyScan(code, codesDejaScannes, prefixes)];
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+// Date locale du terminal -> "AAAA-MM-JJ"
+function localDayKey(date) {
+  return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
+}
+
+// "AAAA-MM-JJ" -> "JJ/MM/AAAA"
+function dayKeyToFr(jourKey) {
+  const p = jourKey.split("-");
+  return p[2] + "/" + p[1] + "/" + p[0];
+}
+
+// Attribue le numéro de départ au premier scan d'une tournée.
+// compteur = { jour: "AAAA-MM-JJ" | null, dernierNumero: n }
+// Renvoie { jour, dernierNumero, numero } ; repart à 1 si le jour a changé.
+function attribuerNumero(compteur, jourKey) {
+  const dernier = compteur && compteur.jour === jourKey ? compteur.dernierNumero : 0;
+  const numero = dernier + 1;
+  return { jour: jourKey, dernierNumero: numero, numero: numero };
+}
+
+// Numéro corrigé à l'export : il devient le dernier numéro du jour de la tournée,
+// pour que la tournée suivante prenne le numéro d'après.
+function corrigerCompteur(compteur, jourTournee, numero) {
+  if (compteur && compteur.jour === jourTournee) {
+    return { jour: compteur.jour, dernierNumero: numero };
+  }
+  return compteur;
+}
+
+// Nouvelle tournée alors que la tournée en cours est vide et n'a jamais été exportée :
+// son numéro n'a servi à rien, on le rend pour ne pas créer de trou (01, 03...).
+function libererNumero(compteur, tournee) {
+  if (tournee.scans.length === 0 && !tournee.nomExporte && tournee.numero !== null &&
+      compteur && compteur.jour === tournee.date && compteur.dernierNumero === tournee.numero) {
+    return { jour: compteur.jour, dernierNumero: tournee.numero - 1 };
+  }
+  return compteur;
+}
+
+// Saisie du numéro de départ : "3", "03" ... "99" -> entier ; sinon null.
+function parseNumeroDepart(texte) {
+  const t = String(texte).trim();
+  if (!/^[0-9]{1,2}$/.test(t)) return null;
+  const n = Number(t);
+  return n >= 1 && n <= 99 ? n : null;
+}
+
+// Nom du fichier : JJMMAAAANN.txt. jour = "AAAA-MM-JJ" ou objet Date (date locale).
+function exportFileName(jour, numero) {
+  const key = typeof jour === "string" ? jour : localDayKey(jour);
+  const p = key.split("-");
+  return p[2] + p[1] + p[0] + pad2(numero) + ".txt";
+}
+
+// Contenu du fichier : un code par ligne, CRLF après chaque ligne (y compris la dernière).
+function exportContent(codes) {
+  return codes.map(function (c) { return c + "\r\n"; }).join("");
+}
+
+/* LOGIQUE-FIN */
+
+
+/* ---------- Interface ---------- */
+
+const CLE_STOCKAGE = "scan-departs-v1";
+
+const el = {
+  depart: document.getElementById("depart"),
+  nb: document.getElementById("nb"),
+  message: document.getElementById("message"),
+  scan: document.getElementById("scan"),
+  liste: document.getElementById("liste"),
+  btnExport: document.getElementById("btn-export"),
+  btnNouvelle: document.getElementById("btn-nouvelle"),
+  flash: document.getElementById("flash"),
+  dlgConfirm: document.getElementById("dlg-confirm"),
+  confTitre: document.getElementById("conf-titre"),
+  confTexte: document.getElementById("conf-texte"),
+  confAlerte: document.getElementById("conf-alerte"),
+  confOk: document.getElementById("conf-ok"),
+  dlgExport: document.getElementById("dlg-export"),
+  expResume: document.getElementById("exp-resume"),
+  expNom: document.getElementById("exp-nom"),
+  expNumero: document.getElementById("exp-numero"),
+  expErreur: document.getElementById("exp-erreur"),
+  expOk: document.getElementById("exp-ok"),
+};
+
+function tourneeVide() {
+  return { numero: null, date: null, scans: [], modifieDepuisExport: false, nomExporte: null };
+}
+
+function etatInitial() {
+  return { compteur: { jour: null, dernierNumero: 0 }, tournee: tourneeVide() };
+}
+
+function charger() {
+  try {
+    const brut = localStorage.getItem(CLE_STOCKAGE);
+    if (!brut) return etatInitial();
+    const e = JSON.parse(brut);
+    if (!e || !e.compteur || !e.tournee || !Array.isArray(e.tournee.scans)) return etatInitial();
+    return e;
+  } catch (err) {
+    return etatInitial();
+  }
+}
+
+let etat = charger();
+let sauvegardeOk = true;
+
+function sauver() {
+  try {
+    localStorage.setItem(CLE_STOCKAGE, JSON.stringify(etat));
+    sauvegardeOk = true;
+  } catch (err) {
+    sauvegardeOk = false;
+    afficherMessage("alerte", "⚠ Sauvegarde impossible sur ce terminal", "Exportez la liste sans attendre.");
+  }
+}
+
+/* --- Affichage --- */
+
+function afficherEntete() {
+  const t = etat.tournee;
+  if (t.numero) {
+    el.depart.textContent = "Départ " + pad2(t.numero) + " — " + dayKeyToFr(t.date);
+    el.depart.className = "";
+  } else {
+    const aujourdhui = localDayKey(new Date());
+    el.depart.textContent = "Prochain départ : " + pad2(attribuerNumero(etat.compteur, aujourdhui).numero) +
+      " — " + dayKeyToFr(aujourdhui);
+    el.depart.className = "attente";
+  }
+}
+
+function formatHeure(iso) {
+  const d = new Date(iso);
+  return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+}
+
+function afficherListe() {
+  const scans = etat.tournee.scans;
+  const frag = document.createDocumentFragment();
+  if (scans.length === 0) {
+    const li = document.createElement("li");
+    li.className = "vide";
+    li.textContent = "Aucun colis scanné";
+    frag.appendChild(li);
+  }
+  for (let i = scans.length - 1; i >= 0; i--) {
+    const li = document.createElement("li");
+    const rang = document.createElement("span");
+    rang.className = "rang";
+    rang.textContent = i + 1;
+    const infos = document.createElement("span");
+    infos.className = "infos";
+    const code = document.createElement("span");
+    code.className = "code";
+    code.textContent = scans[i].code;
+    const heure = document.createElement("span");
+    heure.className = "heure";
+    heure.textContent = formatHeure(scans[i].heure);
+    infos.append(code, heure);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "suppr";
+    btn.dataset.index = i;
+    btn.setAttribute("aria-label", "Supprimer " + scans[i].code);
+    btn.textContent = "✕";
+    li.append(rang, infos, btn);
+    frag.appendChild(li);
+  }
+  el.liste.replaceChildren(frag);
+  el.liste.scrollTop = 0;
+}
+
+function afficher() {
+  const t = etat.tournee;
+  afficherEntete();
+  el.nb.textContent = t.scans.length;
+  el.btnExport.disabled = t.scans.length === 0;
+  el.btnNouvelle.disabled = t.scans.length === 0 && t.numero === null;
+  afficherListe();
+}
+
+function afficherMessage(type, texte, detail) {
+  el.message.className = type;
+  el.message.replaceChildren();
+  const l1 = document.createElement("span");
+  l1.textContent = texte;
+  el.message.appendChild(l1);
+  if (detail) {
+    const l2 = document.createElement("span");
+    l2.className = "code";
+    l2.textContent = detail;
+    el.message.appendChild(l2);
+  }
+}
+
+function signal(type, dureeVibration) {
+  el.flash.className = "";
+  void el.flash.offsetWidth; // relance l'animation
+  el.flash.className = type;
+  if (dureeVibration && navigator.vibrate) {
+    try { navigator.vibrate(dureeVibration); } catch (err) { /* ignoré */ }
+  }
+}
+
+/* --- Focus permanent sur le champ de scan --- */
+
+function dialogueOuvert() {
+  return el.dlgConfirm.open || el.dlgExport.open;
+}
+
+function reprendreFocus() {
+  if (dialogueOuvert()) return;
+  if (document.activeElement !== el.scan) {
+    el.scan.focus({ preventScroll: true });
+  }
+}
+
+el.scan.addEventListener("blur", function () { setTimeout(reprendreFocus, 80); });
+document.addEventListener("click", function () { setTimeout(reprendreFocus, 0); });
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "visible") {
+    afficherEntete();
+    reprendreFocus();
+  }
+});
+window.addEventListener("focus", reprendreFocus);
+window.addEventListener("pageshow", reprendreFocus);
+// Le jour peut changer pendant que la page reste ouverte (« Prochain départ »).
+setInterval(afficherEntete, 60000);
+
+/* --- Scan --- */
+
+el.scan.addEventListener("keydown", function (ev) {
+  if (ev.key !== "Enter") return;
+  ev.preventDefault();
+  const brut = el.scan.value;
+  el.scan.value = "";
+  traiterScan(brut);
+});
+
+function traiterScan(brut) {
+  const code = brut.trim();
+  if (code === "") return;
+  const t = etat.tournee;
+  const resultat = classifyScan(code, t.scans.map(function (s) { return s.code; }), PREFIXES_COLIS);
+
+  if (resultat === "invalide") {
+    afficherMessage("erreur", MESSAGES_SCAN.invalide, code);
+    signal("erreur", 500);
+    return;
+  }
+  if (resultat === "prefixe") {
+    afficherMessage("erreur", MESSAGES_SCAN.prefixe, code);
+    signal("erreur", 500);
+    return;
+  }
+  if (resultat === "doublon") {
+    afficherMessage("doublon", MESSAGES_SCAN.doublon, code);
+    signal("doublon", 120);
+    return;
+  }
+
+  if (t.numero === null) {
+    const a = attribuerNumero(etat.compteur, localDayKey(new Date()));
+    etat.compteur = { jour: a.jour, dernierNumero: a.dernierNumero };
+    t.numero = a.numero;
+    t.date = a.jour;
+  }
+  t.scans.push({ code: code, heure: new Date().toISOString() });
+  t.modifieDepuisExport = true;
+  sauver();
+  afficher();
+  if (sauvegardeOk) afficherMessage("ok", MESSAGES_SCAN.ok, code);
+  signal("ok", 0);
+}
+
+/* --- Dialogues --- */
+
+// Le scanner envoie Entrée : dans un dialogue, Entrée ne doit jamais valider un bouton.
+[el.dlgConfirm, el.dlgExport].forEach(function (d) {
+  d.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") ev.preventDefault();
+  });
+  d.addEventListener("close", function () { setTimeout(reprendreFocus, 0); });
+});
+
+function confirmer(options) {
+  return new Promise(function (resolve) {
+    const d = el.dlgConfirm;
+    el.confTitre.textContent = options.titre;
+    el.confTexte.textContent = options.texte;
+    el.confAlerte.textContent = options.alerte || "";
+    el.confOk.textContent = options.ok;
+    d.returnValue = "";
+    d.addEventListener("close", function () { resolve(d.returnValue === "ok"); }, { once: true });
+    d.showModal();
+  });
+}
+
+function majNomExport() {
+  const n = parseNumeroDepart(el.expNumero.value);
+  el.expNom.textContent = n ? exportFileName(etat.tournee.date, n) : "——————————.txt";
+  el.expErreur.textContent = n ? "" : "Numéro entre 01 et 99";
+  return n;
+}
+
+el.expNumero.addEventListener("input", majNomExport);
+el.expOk.addEventListener("click", function (ev) {
+  if (majNomExport() === null) ev.preventDefault(); // garde le dialogue ouvert
+});
+
+function demanderNumero() {
+  return new Promise(function (resolve) {
+    const d = el.dlgExport;
+    const t = etat.tournee;
+    el.expResume.textContent = t.scans.length + " colis — tournée du " + dayKeyToFr(t.date);
+    el.expNumero.value = pad2(t.numero);
+    majNomExport();
+    d.returnValue = "";
+    d.addEventListener("close", function () {
+      resolve(d.returnValue === "ok" ? parseNumeroDepart(el.expNumero.value) : null);
+    }, { once: true });
+    d.showModal();
+  });
+}
+
+/* --- Suppression d'une ligne --- */
+
+el.liste.addEventListener("click", async function (ev) {
+  const btn = ev.target.closest("button.suppr");
+  if (!btn) return;
+  const i = Number(btn.dataset.index);
+  const scan = etat.tournee.scans[i];
+  if (!scan) return;
+  const ok = await confirmer({
+    titre: "Supprimer ce colis\u00a0?",
+    texte: scan.code + " (scanné à " + formatHeure(scan.heure) + ")",
+    ok: "Supprimer",
+  });
+  if (!ok || etat.tournee.scans[i] !== scan) return;
+  etat.tournee.scans.splice(i, 1);
+  etat.tournee.modifieDepuisExport = true;
+  sauver();
+  afficher();
+  if (sauvegardeOk) afficherMessage("info", "Colis supprimé", scan.code);
+});
+
+/* --- Export --- */
+
+function telecharger(nom, contenu) {
+  const blob = new Blob([contenu], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nom;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 2000);
+}
+
+el.btnExport.addEventListener("click", async function () {
+  const t = etat.tournee;
+  if (t.scans.length === 0) return;
+  const numero = await demanderNumero();
+  if (numero === null) return;
+  if (numero !== t.numero) {
+    t.numero = numero;
+    etat.compteur = corrigerCompteur(etat.compteur, t.date, numero);
+  }
+  const nom = exportFileName(t.date, t.numero);
+  telecharger(nom, exportContent(t.scans.map(function (s) { return s.code; })));
+  t.modifieDepuisExport = false;
+  t.nomExporte = nom;
+  sauver();
+  afficher();
+  if (sauvegardeOk) afficherMessage("info", "Exporté : " + nom, t.scans.length + " colis");
+});
+
+/* --- Nouvelle tournée --- */
+
+el.btnNouvelle.addEventListener("click", async function () {
+  const t = etat.tournee;
+  const nb = t.scans.length;
+  const ok = await confirmer({
+    titre: "Nouvelle tournée",
+    texte: nb > 0
+      ? (nb === 1 ? "Vider le colis" : "Vider les " + nb + " colis") + " du départ " + pad2(t.numero) + "\u00a0?"
+      : "La liste est vide. Préparer le départ suivant\u00a0?",
+    alerte: nb > 0 && t.modifieDepuisExport
+      ? "⚠ Liste NON EXPORTÉE depuis le dernier scan ou la dernière suppression."
+      : "",
+    ok: "Vider la liste",
+  });
+  if (!ok) return;
+  etat.compteur = libererNumero(etat.compteur, etat.tournee);
+  etat.tournee = tourneeVide();
+  sauver();
+  afficher();
+  if (sauvegardeOk) afficherMessage("info", "Nouvelle tournée prête", "Scannez le premier colis");
+});
+
+/* --- Démarrage --- */
+
+afficher();
+reprendreFocus();
+</script>
+</body>
+</html>
