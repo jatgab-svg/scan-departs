@@ -172,5 +172,33 @@ test("ASCII pur, sans BOM", function () {
   egal(s.charCodeAt(0) === 0xfeff, false);
 });
 
+console.log("Manifeste (application installable)");
+let manifeste = null;
+test("manifest.json est un JSON valide", function () {
+  manifeste = JSON.parse(fs.readFileSync(path.join(__dirname, "manifest.json"), "utf8"));
+});
+test("index.html référence manifest.json", function () {
+  egal(/<link rel="manifest" href="manifest\.json">/.test(html), true);
+});
+test("nom, affichage, orientation, couleurs", function () {
+  egal(manifeste.name, "Scan départs");
+  egal(manifeste.display, "standalone");
+  egal(manifeste.orientation, "portrait");
+  egal(manifeste.start_url, "./");
+  egal(manifeste.background_color, "#111111");
+  egal(manifeste.theme_color, "#111111");
+  egal(/<meta name="theme-color" content="#111111">/.test(html), true);
+});
+[192, 512].forEach(function (taille) {
+  test("icône PNG " + taille + "x" + taille + " déclarée et présente", function () {
+    const icone = manifeste.icons.find(function (i) { return i.sizes === taille + "x" + taille && i.type === "image/png"; });
+    if (!icone) throw new Error("icône " + taille + " absente du manifeste");
+    const png = fs.readFileSync(path.join(__dirname, icone.src));
+    egal(png.slice(1, 4).toString("ascii"), "PNG");
+    egal(png.readUInt32BE(16), taille); // largeur (en-tête IHDR)
+    egal(png.readUInt32BE(20), taille); // hauteur
+  });
+});
+
 console.log("\n" + (total - echecs) + "/" + total + " tests OK");
 process.exit(echecs === 0 ? 0 : 1);

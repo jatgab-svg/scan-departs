@@ -3,7 +3,9 @@
 Page web de scan des colis au départ, pour terminaux Zebra TC22 (Android 13, Chrome, DataWedge en sortie clavier + Entrée).
 Elle produit le fichier texte intégré dans Cegid Orli (programme XC20B, provenance TEXTE, origine EXP).
 
-Tout tient dans `index.html` : pas de dépendance, pas de réseau, pas de serveur. Les données restent sur le terminal (`localStorage`, clé `scan-departs-v1`).
+Toute l'application tient dans `index.html` : pas de dépendance, pas d'appel réseau, pas de serveur. Les données restent sur le terminal (`localStorage`, clé `scan-departs-v1`).
+
+`manifest.json`, `icon-192.png` et `icon-512.png` permettent d'installer la page comme une application (plein écran, portrait) : dans Chrome, menu ⋮ → *Ajouter à l'écran d'accueil* → *Installer*.
 
 ## Utilisation
 
@@ -48,4 +50,4 @@ Mettre ensuite à jour le test `PREFIXES_COLIS vaut ["8400"]` dans `test.js`, la
 node test.js
 ```
 
-Aucune dépendance (Node 16 ou plus). `test.js` extrait le bloc entre `/* LOGIQUE-DEBUT` et `/* LOGIQUE-FIN */` de `index.html` et le teste directement : validation EAN-13, préfixes, nom de fichier, numérotation, contenu exact de l'export.
+Aucune dépendance (Node 16 ou plus). `test.js` extrait le bloc entre `/* LOGIQUE-DEBUT` et `/* LOGIQUE-FIN */` de `index.html` et le teste directement : validation EAN-13, préfixes, messages, nom de fichier, numérotation, contenu exact de l'export. Il contrôle aussi le manifeste et les dimensions des icônes.
